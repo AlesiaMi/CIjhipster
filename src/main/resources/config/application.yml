@@ -233,3 +233,7 @@ jhipster:
 
 import-settings:
   batch-size: 50
+
+application:
+  multitenancy:
+    enabled: false

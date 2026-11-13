@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet
+        id="20261111130000-1"
+        author="cijhipster">
+
+        <preConditions onFail="HALT">
+            <sqlCheck expectedResult="0">
+                SELECT COUNT(*)
+                FROM (
+                    SELECT user_id
+                    FROM public.tenant_membership
+                    WHERE active = true
+                    GROUP BY user_id
+                    HAVING COUNT(*) > 1
+                ) duplicates
+            </sqlCheck>
+        </preConditions>
+
+        <!-- Убираем старое ограничение на пару tenant_id + user_id -->
+        <dropUniqueConstraint
+            schemaName="public"
+            tableName="tenant_membership"
+            constraintName="ux_tenant_membership_tenant_user"/>
+
+        <!-- Разрешаем пользователю только одно активное членство -->
+        <sql>
+            CREATE UNIQUE INDEX ux_tenant_membership_active_user
+            ON public.tenant_membership (user_id)
+            WHERE active = true;
+        </sql>
+
+    </changeSet>
+
+</databaseChangeLog>

@@ -19,6 +19,12 @@ public class ApplicationProperties {
         return liquibase;
     }
 
+    private final Multitenancy multitenancy = new Multitenancy();
+
+    public Multitenancy getMultitenancy() {
+        return multitenancy;
+    }
+
     // jhipster-needle-application-properties-property-getter
 
     public static class Liquibase {
@@ -31,6 +37,19 @@ public class ApplicationProperties {
 
         public void setAsyncStart(Boolean asyncStart) {
             this.asyncStart = asyncStart;
+        }
+    }
+
+    public static class Multitenancy {
+
+        private boolean enabled = false;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
         }
     }
 
