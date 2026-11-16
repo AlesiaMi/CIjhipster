@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet
+        id="20261115160000-1"
+        author="cijhipster">
+
+        <!-- Добавляем организацию к назначению менеджера -->
+        <addColumn
+            schemaName="public"
+            tableName="manager_assignment">
+
+            <column
+                name="tenant_id"
+                type="uuid"/>
+
+        </addColumn>
+
+        <!-- Внешний ключ на реестр организаций -->
+        <addForeignKeyConstraint
+            baseTableSchemaName="public"
+            baseTableName="manager_assignment"
+            baseColumnNames="tenant_id"
+            constraintName="fk_manager_assignment_tenant"
+            referencedTableSchemaName="public"
+            referencedTableName="tenant"
+            referencedColumnNames="id"/>
+
+        <!-- Индекс для поиска назначений по организации -->
+        <createIndex
+            schemaName="public"
+            tableName="manager_assignment"
+            indexName="idx_manager_assignment_tenant">
+
+            <column name="tenant_id"/>
+
+        </createIndex>
+
+    </changeSet>
+
+</databaseChangeLog>

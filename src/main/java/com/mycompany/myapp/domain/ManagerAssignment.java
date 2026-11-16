@@ -1,5 +1,7 @@
 package com.mycompany.myapp.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import java.io.Serial;
@@ -11,6 +13,7 @@ import java.util.Set;
 @Entity
 @Table(
     name = "manager_assignment",
+    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "ux_manager_assignment_manager_client", columnNames = { "manager_id", "client_user_id" }),
     }
@@ -25,6 +28,11 @@ public class ManagerAssignment implements Serializable {
     @SequenceGenerator(name = "sequenceGenerator")
     @Column(name = "id")
     private Long id;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id")
+    private Tenant tenant;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -56,6 +64,14 @@ public class ManagerAssignment implements Serializable {
         if (active == null) {
             active = true;
         }
+    }
+
+    public Tenant getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(Tenant tenant) {
+        this.tenant = tenant;
     }
 
     public Long getId() {

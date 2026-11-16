@@ -20,12 +20,18 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
     private final TenantMembershipRepository tenantMembershipRepository;
 
-    public TenantContextFilter(TenantMembershipRepository tenantMembershipRepository) {
+    private final boolean enabled;
+
+    public TenantContextFilter(TenantMembershipRepository tenantMembershipRepository, boolean enabled) {
         this.tenantMembershipRepository = tenantMembershipRepository;
+        this.enabled = enabled;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if (!enabled) {
+            return true;
+        }
         String path = request.getServletPath();
 
         return (

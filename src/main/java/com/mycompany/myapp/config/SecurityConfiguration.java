@@ -6,6 +6,7 @@ import com.mycompany.myapp.multitenancy.TenantContextFilter;
 import com.mycompany.myapp.repository.TenantMembershipRepository;
 import com.mycompany.myapp.security.*;
 import com.mycompany.myapp.web.filter.SpaWebFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -39,11 +40,15 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, TenantMembershipRepository tenantMembershipRepository) {
+    public SecurityFilterChain filterChain(
+        HttpSecurity http,
+        TenantMembershipRepository tenantMembershipRepository,
+        @Value("${application.multitenancy.enabled:false}") boolean multitenancyEnabled
+    ) {
         http.cors(withDefaults())
             .csrf(csrf -> csrf.disable())
             .addFilterAfter(new SpaWebFilter(), BasicAuthenticationFilter.class)
-            .addFilterAfter(new TenantContextFilter(tenantMembershipRepository), BearerTokenAuthenticationFilter.class)
+            .addFilterAfter(new TenantContextFilter(tenantMembershipRepository, multitenancyEnabled), BearerTokenAuthenticationFilter.class)
             .headers(headers ->
                 headers
                     .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))

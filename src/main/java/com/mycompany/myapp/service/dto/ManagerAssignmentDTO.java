@@ -6,12 +6,13 @@ import com.mycompany.myapp.domain.enumeration.ManagerPermissionType;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class ManagerAssignmentDTO {
 
     private Long id;
-
+    private UUID tenantId;
     private Long managerId;
     private String managerLogin;
 
@@ -28,6 +29,10 @@ public class ManagerAssignmentDTO {
 
     public ManagerAssignmentDTO(ManagerAssignment assignment) {
         this.id = assignment.getId();
+
+        if (assignment.getTenant() != null) {
+            this.tenantId = assignment.getTenant().getId();
+        }
 
         if (assignment.getManager() != null) {
             this.managerId = assignment.getManager().getId();
@@ -51,6 +56,14 @@ public class ManagerAssignmentDTO {
                 .map(ManagerPermission::getPermission)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         }
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(UUID tenantId) {
+        this.tenantId = tenantId;
     }
 
     public Long getId() {

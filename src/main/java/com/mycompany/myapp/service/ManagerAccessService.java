@@ -1,12 +1,18 @@
 package com.mycompany.myapp.service;
 
+import com.mycompany.myapp.config.ApplicationProperties;
 import com.mycompany.myapp.domain.enumeration.ManagerPermissionType;
+import com.mycompany.myapp.domain.enumeration.TenantStatus;
+import com.mycompany.myapp.multitenancy.TenantContext;
 import com.mycompany.myapp.repository.ManagerAssignmentRepository;
+import com.mycompany.myapp.repository.TenantMembershipRepository;
+import com.mycompany.myapp.repository.TenantRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +23,20 @@ import org.springframework.web.server.ResponseStatusException;
 public class ManagerAccessService {
 
     private final ManagerAssignmentRepository managerAssignmentRepository;
+    private final TenantMembershipRepository tenantMembershipRepository;
+    private final TenantRepository tenantRepository;
+    private final ApplicationProperties applicationProperties;
 
-    public ManagerAccessService(ManagerAssignmentRepository managerAssignmentRepository) {
+    public ManagerAccessService(
+        ManagerAssignmentRepository managerAssignmentRepository,
+        TenantMembershipRepository tenantMembershipRepository,
+        TenantRepository tenantRepository,
+        ApplicationProperties applicationProperties
+    ) {
         this.managerAssignmentRepository = managerAssignmentRepository;
+        this.tenantMembershipRepository = tenantMembershipRepository;
+        this.tenantRepository = tenantRepository;
+        this.applicationProperties = applicationProperties;
     }
 
     /**
@@ -28,6 +45,24 @@ public class ManagerAccessService {
      */
     public boolean canView(Long clientUserId) {
         Long currentUserId = requireCurrentUserId();
+
+        if (applicationProperties.getMultitenancy().isEnabled()) {
+            UUID tenantId = requireTenantId(currentUserId);
+
+            if (!isActiveTenantMember(tenantId, clientUserId)) {
+                return false;
+            }
+
+            if (isAdmin() || currentUserId.equals(clientUserId)) {
+                return true;
+            }
+
+            if (!isManager()) {
+                return false;
+            }
+
+            return managerAssignmentRepository.hasPermissionInTenant(tenantId, currentUserId, clientUserId, ManagerPermissionType.VIEW);
+        }
 
         if (isAdmin()) {
             return true;
@@ -44,20 +79,41 @@ public class ManagerAccessService {
         return managerAssignmentRepository.hasPermission(currentUserId, clientUserId, ManagerPermissionType.VIEW);
     }
 
-    /**
-     * Есть ли у текущего пользователя конкретное право
-     * на данные указанного клиента.
-     *
-     * Владелец своих данных имеет полный доступ.
-     * ADMIN пока сохраняет текущий глобальный доступ.
-     *
-     * Для MANAGER обязательно нужны:
-     * 1. активное назначение;
-     * 2. VIEW;
-     * 3. конкретное permission.
-     */
     public boolean hasPermission(Long clientUserId, ManagerPermissionType permission) {
         Long currentUserId = requireCurrentUserId();
+
+        if (applicationProperties.getMultitenancy().isEnabled()) {
+            UUID tenantId = requireTenantId(currentUserId);
+
+            if (!isActiveTenantMember(tenantId, clientUserId)) {
+                return false;
+            }
+
+            if (isAdmin() || currentUserId.equals(clientUserId)) {
+                return true;
+            }
+
+            if (!isManager()) {
+                return false;
+            }
+
+            boolean canView = managerAssignmentRepository.hasPermissionInTenant(
+                tenantId,
+                currentUserId,
+                clientUserId,
+                ManagerPermissionType.VIEW
+            );
+
+            if (!canView) {
+                return false;
+            }
+
+            if (permission == ManagerPermissionType.VIEW) {
+                return true;
+            }
+
+            return managerAssignmentRepository.hasPermissionInTenant(tenantId, currentUserId, clientUserId, permission);
+        }
 
         if (isAdmin()) {
             return true;
@@ -87,6 +143,20 @@ public class ManagerAccessService {
     public boolean isAssignedTo(Long clientUserId) {
         Long currentUserId = requireCurrentUserId();
 
+        if (applicationProperties.getMultitenancy().isEnabled()) {
+            UUID tenantId = requireTenantId(currentUserId);
+
+            if (!isActiveTenantMember(tenantId, clientUserId)) {
+                return false;
+            }
+
+            if (!isManager()) {
+                return false;
+            }
+
+            return managerAssignmentRepository.existsActiveAssignmentInTenant(tenantId, currentUserId, clientUserId);
+        }
+
         if (!isManager()) {
             return false;
         }
@@ -103,6 +173,30 @@ public class ManagerAccessService {
 
         Set<Long> ownerIds = new LinkedHashSet<>();
 
+        if (applicationProperties.getMultitenancy().isEnabled()) {
+            UUID tenantId = requireTenantId(currentUserId);
+
+            if (SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.USER)) {
+                ownerIds.add(currentUserId);
+            }
+
+            if (isManager()) {
+                List<Long> clientIds = managerAssignmentRepository.findClientUserIdsInTenant(
+                    tenantId,
+                    currentUserId,
+                    ManagerPermissionType.VIEW
+                );
+
+                for (Long clientId : clientIds) {
+                    if (isActiveTenantMember(tenantId, clientId)) {
+                        ownerIds.add(clientId);
+                    }
+                }
+            }
+
+            return List.copyOf(ownerIds);
+        }
+
         if (SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.USER)) {
             ownerIds.add(currentUserId);
         }
@@ -114,6 +208,34 @@ public class ManagerAccessService {
         }
 
         return List.copyOf(ownerIds);
+    }
+
+    private UUID requireTenantId(Long currentUserId) {
+        if (!TenantContext.hasTenant()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tenant context is required");
+        }
+
+        UUID tenantId;
+
+        try {
+            tenantId = UUID.fromString(TenantContext.getTenantIdentifier());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid tenant context");
+        }
+
+        if (!tenantRepository.existsByIdAndStatus(tenantId, TenantStatus.ACTIVE)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organization is not active");
+        }
+
+        if (!isActiveTenantMember(tenantId, currentUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User does not belong to the selected organization");
+        }
+
+        return tenantId;
+    }
+
+    private boolean isActiveTenantMember(UUID tenantId, Long userId) {
+        return tenantMembershipRepository.existsByTenant_IdAndUser_IdAndActiveTrue(tenantId, userId);
     }
 
     private Long requireCurrentUserId() {

@@ -21,6 +21,6 @@ public class TenantIdentifierResolver implements CurrentTenantIdentifierResolver
 
     @Override
     public boolean isRoot(String tenantIdentifier) {
-        return TenantSchemaNames.PUBLIC_SCHEMA.equals(tenantIdentifier);
+        return false;
     }
 }

@@ -9,6 +9,7 @@ import java.io.Serializable;
 @Entity
 @Table(
     name = "manager_permission",
+    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "ux_manager_permission_assignment_type", columnNames = { "assignment_id", "permission" }),
     }

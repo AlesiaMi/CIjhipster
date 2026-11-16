@@ -6,7 +6,6 @@ import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.CompetitorQueryService;
 import com.mycompany.myapp.service.CompetitorService;
 import com.mycompany.myapp.service.ManagerAccessService;
-import com.mycompany.myapp.service.ManagerAccessService;
 import com.mycompany.myapp.service.criteria.CompetitorCriteria;
 import com.mycompany.myapp.service.dto.CompetitorDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;

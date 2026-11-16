@@ -20,7 +20,7 @@ import org.hibernate.annotations.BatchSize;
  * A user.
  */
 @Entity
-@Table(name = "jhi_user")
+@Table(name = "jhi_user", schema = "public")
 public class User extends AbstractAuditingEntity<Long> implements Serializable {
 
     @Serial
@@ -86,6 +86,7 @@ public class User extends AbstractAuditingEntity<Long> implements Serializable {
     @ManyToMany
     @JoinTable(
         name = "jhi_user_authority",
+        schema = "public",
         joinColumns = { @JoinColumn(name = "user_id", referencedColumnName = "id") },
         inverseJoinColumns = { @JoinColumn(name = "authority_name", referencedColumnName = "name") }
     )
