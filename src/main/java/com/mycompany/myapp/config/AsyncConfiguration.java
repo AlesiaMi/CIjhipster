@@ -1,5 +1,7 @@
 package com.mycompany.myapp.config;
 
+import com.mycompany.myapp.multitenancy.TenantContext;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +40,7 @@ public class AsyncConfiguration implements AsyncConfigurer {
         executor.setMaxPoolSize(taskExecutionProperties.getPool().getMaxSize());
         executor.setQueueCapacity(taskExecutionProperties.getPool().getQueueCapacity());
         executor.setThreadNamePrefix(taskExecutionProperties.getThreadNamePrefix());
+        executor.setTaskDecorator(this::withTenantContext);
         return new ExceptionHandlingAsyncTaskExecutor(executor);
     }
 
@@ -49,6 +52,7 @@ public class AsyncConfiguration implements AsyncConfigurer {
         executor.setMaxPoolSize(1);
         executor.setQueueCapacity(500);
         executor.setThreadNamePrefix("analysis-");
+        executor.setTaskDecorator(this::withTenantContext);
 
         executor.initialize();
 
@@ -58,5 +62,30 @@ public class AsyncConfiguration implements AsyncConfigurer {
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
         return new SimpleAsyncUncaughtExceptionHandler();
+    }
+
+    private Runnable withTenantContext(Runnable task) {
+        // Capture the tenant on the submitting thread.
+        String capturedTenant = TenantContext.hasTenant() ? TenantContext.getTenantIdentifier() : null;
+
+        return () -> {
+            String previousTenant = TenantContext.hasTenant() ? TenantContext.getTenantIdentifier() : null;
+
+            try {
+                TenantContext.clear();
+
+                if (capturedTenant != null) {
+                    TenantContext.setTenantId(UUID.fromString(capturedTenant));
+                }
+
+                task.run();
+            } finally {
+                TenantContext.clear();
+
+                if (previousTenant != null) {
+                    TenantContext.setTenantId(UUID.fromString(previousTenant));
+                }
+            }
+        };
     }
 }
