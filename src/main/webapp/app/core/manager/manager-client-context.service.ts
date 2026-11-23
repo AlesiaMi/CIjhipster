@@ -45,9 +45,13 @@ export class ManagerClientContextService {
   private readonly accountService = inject(AccountService);
 
   private initialization$?: Observable<void>;
+  private initializedForLogin: string | null = null;
 
   initialize(): Observable<void> {
-    if (this.initialized()) {
+    const currentLogin = this.accountService.account()?.login ?? null;
+
+    // Повторно используем контекст только для того же аккаунта.
+    if (this.initialized() && this.initializedForLogin === currentLogin) {
       return of(undefined);
     }
 
@@ -55,6 +59,11 @@ export class ManagerClientContextService {
       return this.initialization$;
     }
 
+    // Сбрасываем состояние при переключении пользователей.
+    this.initialized.set(false);
+    this.isManager.set(false);
+    this.clients.set([]);
+    this.selectedClientUserId.set(null);
     this.loading.set(true);
 
     this.initialization$ = this.accountService.identity().pipe(
@@ -99,16 +108,18 @@ export class ManagerClientContextService {
       map(() => undefined),
 
       tap(() => {
+        this.initializedForLogin = this.accountService.account()?.login ?? null;
+
         this.initialized.set(true);
       }),
 
       catchError((error: unknown) => {
-        this.initialization$ = undefined;
         return throwError(() => error);
       }),
 
       finalize(() => {
         this.loading.set(false);
+        this.initialization$ = undefined;
       }),
 
       shareReplay({

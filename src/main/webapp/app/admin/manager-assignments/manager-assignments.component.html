@@ -1,37 +1,75 @@
 <div class="container-fluid">
-  <h2 class="mb-4">Управление менеджерами</h2>
+  <h2 class="mb-2">Управление менеджерами</h2>
+
+  <p class="text-muted mb-4">
+    Глобальный администратор видит назначения всех организаций. Для создания назначения выберите активную организацию.
+  </p>
 
   @if (errorMessage()) {
-    <div class="alert alert-danger">
-      {{ errorMessage() }}
-    </div>
+    <div class="alert alert-danger">{{ errorMessage() }}</div>
   }
 
   @if (successMessage()) {
-    <div class="alert alert-success">
-      {{ successMessage() }}
-    </div>
+    <div class="alert alert-success">{{ successMessage() }}</div>
   }
 
   <div class="card mb-4">
     <div class="card-header">
-      <strong> Новое назначение </strong>
+      <strong>Новое назначение</strong>
     </div>
 
     <div class="card-body">
+      <div class="mb-3">
+        <label for="assignment-tenant" class="form-label"> Организация </label>
+
+        <select
+          id="assignment-tenant"
+          class="form-select"
+          [value]="selectedTenantId() ?? ''"
+          (change)="onTenantChanged($event)"
+          [disabled]="loadingTenants() || creating()"
+        >
+          <option value="">Все организации (только просмотр назначений)</option>
+
+          @for (tenant of tenants(); track tenant.id) {
+            <option [value]="tenant.id" [disabled]="tenant.status !== 'ACTIVE'">
+              {{ tenant.name }}
+              {{ tenant.status !== 'ACTIVE' ? ' — ' + tenant.status : '' }}
+            </option>
+          }
+        </select>
+
+        @if (loadingTenants()) {
+          <div class="form-text">Загрузка организаций...</div>
+        } @else if (selectedTenant()) {
+          <div class="form-text">Создание доступно внутри организации «{{ selectedTenant()?.name }}».</div>
+        }
+      </div>
+
+      @if (loadingMembers()) {
+        <div class="alert alert-info">Загрузка участников организации...</div>
+      } @else if (selectedTenantId() && (availableManagers().length === 0 || availableClients().length === 0)) {
+        <div class="alert alert-warning">
+          Для создания назначения в организации должен быть активный менеджер и активный пользователь. Добавить их можно в разделе
+          управления организациями.
+        </div>
+      }
+
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <label for="manager" class="form-label"> Менеджер </label>
 
-          <select id="manager" class="form-select" [(ngModel)]="newManagerId">
+          <select
+            id="manager"
+            class="form-select"
+            [(ngModel)]="newManagerId"
+            [disabled]="!selectedTenantId() || loadingMembers() || creating()"
+          >
             <option [ngValue]="null">Выберите менеджера</option>
 
-            @for (manager of managers(); track manager.id) {
-              <option [ngValue]="manager.id">
+            @for (manager of availableManagers(); track manager.userId) {
+              <option [ngValue]="manager.userId">
                 {{ manager.login }}
-                @if (manager.email) {
-                  — {{ manager.email }}
-                }
               </option>
             }
           </select>
@@ -40,15 +78,17 @@
         <div class="col-md-6">
           <label for="client" class="form-label"> Клиент </label>
 
-          <select id="client" class="form-select" [(ngModel)]="newClientUserId">
+          <select
+            id="client"
+            class="form-select"
+            [(ngModel)]="newClientUserId"
+            [disabled]="!selectedTenantId() || loadingMembers() || creating()"
+          >
             <option [ngValue]="null">Выберите клиента</option>
 
-            @for (client of clients(); track client.id) {
-              <option [ngValue]="client.id">
+            @for (client of availableClients(); track client.userId) {
+              <option [ngValue]="client.userId">
                 {{ client.login }}
-                @if (client.email) {
-                  — {{ client.email }}
-                }
               </option>
             }
           </select>
@@ -67,11 +107,13 @@
                   type="checkbox"
                   [id]="'new-' + permission.value"
                   [checked]="hasNewPermission(permission.value)"
+                  [disabled]="creating()"
                   (change)="setNewPermission(permission.value, $any($event.target).checked)"
                 />
 
                 <label class="form-check-label" [for]="'new-' + permission.value">
                   {{ permission.label }}
+
                   <small class="text-muted d-block">
                     {{ permission.value }}
                   </small>
@@ -86,37 +128,57 @@
         type="button"
         class="btn btn-primary"
         (click)="createAssignment()"
-        [disabled]="newManagerId === null || newClientUserId === null"
+        [disabled]="creating() || loadingMembers() || !selectedTenantId() || newManagerId === null || newClientUserId === null"
       >
         <fa-icon icon="plus" />
-        Создать назначение
+        {{ creating() ? 'Создание...' : 'Создать назначение' }}
       </button>
     </div>
   </div>
 
-  <h3 class="mb-3">Текущие назначения</h3>
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h3 class="mb-1">Текущие назначения</h3>
+
+      <div class="text-muted small">
+        @if (selectedTenant(); as tenant) {
+          Показаны назначения организации «{{ tenant.name }}».
+        } @else {
+          Показаны назначения всех организаций.
+        }
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-secondary">
+        {{ visibleAssignments().length }}
+      </span>
+
+      @if (selectedTenantId()) {
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearTenantSelection()">Показать все</button>
+      }
+    </div>
+  </div>
 
   @if (loading()) {
-    <div class="alert alert-info">Загрузка...</div>
+    <div class="alert alert-info">Загрузка назначений...</div>
   }
 
-  @if (!loading() && assignments().length === 0) {
-    <div class="alert alert-warning">Назначений пока нет.</div>
+  @if (!loading() && visibleAssignments().length === 0) {
+    <div class="alert alert-warning">Назначений для этого выбора пока нет.</div>
   }
 
-  @for (assignment of assignments(); track assignment.id) {
+  @for (assignment of visibleAssignments(); track assignment.id) {
     <div class="card mb-3">
-      <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="card-header d-flex justify-content-between align-items-center gap-3">
         <div>
-          <strong>
-            {{ assignment.managerLogin }}
-          </strong>
+          <strong>{{ assignment.managerLogin }}</strong>
 
-          <span class="mx-2"> → </span>
+          <span class="mx-2">→</span>
 
-          <strong>
-            {{ assignment.clientLogin }}
-          </strong>
+          <strong>{{ assignment.clientLogin }}</strong>
+
+          <div class="small text-muted mt-1">Организация: {{ tenantName(assignment.tenantId) }}</div>
         </div>
 
         <span class="badge" [class.bg-success]="assignment.active" [class.bg-secondary]="!assignment.active">
@@ -125,8 +187,22 @@
       </div>
 
       <div class="card-body">
+        @if (!assignment.tenantId) {
+          <div class="alert alert-warning">
+            Это назначение создано до привязки к организации. Редактирование и удаление через эту страницу отключены до миграции старых
+            записей.
+          </div>
+        }
+
         <div class="form-check mb-3">
-          <input class="form-check-input" type="checkbox" [id]="'active-' + assignment.id" [(ngModel)]="assignment.active" />
+          <input
+            class="form-check-input"
+            type="checkbox"
+            [id]="'active-' + assignment.id"
+            [checked]="assignment.active"
+            [disabled]="!assignment.tenantId || assignment.saving || deletingId() === assignment.id"
+            (change)="setAssignmentActive(assignment, $any($event.target).checked)"
+          />
 
           <label class="form-check-label" [for]="'active-' + assignment.id"> Активное назначение </label>
         </div>
@@ -140,6 +216,7 @@
                   type="checkbox"
                   [id]="assignment.id + '-' + permission.value"
                   [checked]="hasPermission(assignment.permissions, permission.value)"
+                  [disabled]="!assignment.tenantId || assignment.saving || deletingId() === assignment.id"
                   (change)="setExistingPermission(assignment, permission.value, $any($event.target).checked)"
                 />
 
@@ -155,11 +232,37 @@
           }
         </div>
 
-        <div class="mt-3">
-          <button type="button" class="btn btn-primary" (click)="saveAssignment(assignment)" [disabled]="assignment.saving">
+        <div class="mt-3 d-flex align-items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="saveAssignment(assignment)"
+            [disabled]="!assignment.tenantId || assignment.saving || deletingId() === assignment.id"
+          >
             <fa-icon icon="save" />
             {{ assignment.saving ? 'Сохранение...' : 'Сохранить' }}
           </button>
+
+          <button
+            type="button"
+            class="btn"
+            [class.btn-outline-danger]="deleteConfirmationId() !== assignment.id"
+            [class.btn-danger]="deleteConfirmationId() === assignment.id"
+            (click)="requestDelete(assignment)"
+            [disabled]="!assignment.tenantId || assignment.saving || deletingId() !== null"
+          >
+            @if (deletingId() === assignment.id) {
+              Удаление...
+            } @else if (deleteConfirmationId() === assignment.id) {
+              Подтвердить удаление
+            } @else {
+              Удалить
+            }
+          </button>
+
+          @if (deleteConfirmationId() === assignment.id && deletingId() === null) {
+            <button type="button" class="btn btn-link" (click)="cancelDelete()">Отмена</button>
+          }
         </div>
       </div>
     </div>

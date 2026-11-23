@@ -15,7 +15,10 @@ import java.util.Set;
     name = "manager_assignment",
     schema = "public",
     uniqueConstraints = {
-        @UniqueConstraint(name = "ux_manager_assignment_manager_client", columnNames = { "manager_id", "client_user_id" }),
+        @UniqueConstraint(
+            name = "ux_manager_assignment_tenant_manager_client",
+            columnNames = { "tenant_id", "manager_id", "client_user_id" }
+        ),
     }
 )
 public class ManagerAssignment implements Serializable {

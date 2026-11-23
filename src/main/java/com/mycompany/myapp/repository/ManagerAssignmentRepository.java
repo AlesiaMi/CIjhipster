@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -181,4 +182,18 @@ public interface ManagerAssignmentRepository extends JpaRepository<ManagerAssign
     Optional<ManagerAssignment> findOneWithRelationshipsInTenant(@Param("id") Long id, @Param("tenantId") UUID tenantId);
 
     Optional<ManagerAssignment> findOneByTenant_IdAndManager_IdAndClientUser_Id(UUID tenantId, Long managerId, Long clientUserId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(
+        """
+        UPDATE ManagerAssignment assignment
+        SET assignment.active = false
+        WHERE assignment.tenant.id = :tenantId
+        AND (
+            assignment.manager.id = :userId
+            OR assignment.clientUser.id = :userId
+        )
+        """
+    )
+    int deactivateAssignmentsForTenantUser(@Param("tenantId") UUID tenantId, @Param("userId") Long userId);
 }

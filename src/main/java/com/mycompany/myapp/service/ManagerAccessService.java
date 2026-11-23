@@ -227,7 +227,7 @@ public class ManagerAccessService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organization is not active");
         }
 
-        if (!isActiveTenantMember(tenantId, currentUserId)) {
+        if (!isAdmin() && !isActiveTenantMember(tenantId, currentUserId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User does not belong to the selected organization");
         }
 

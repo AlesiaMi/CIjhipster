@@ -49,7 +49,7 @@ public class ManagerAssignmentAdminService {
 
     @Transactional(readOnly = true)
     public List<ManagerAssignmentDTO> findAll() {
-        if (applicationProperties.getMultitenancy().isEnabled()) {
+        if (applicationProperties.getMultitenancy().isEnabled() && !SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.ADMIN)) {
             UUID tenantId = requireTenantId();
             return managerAssignmentRepository.findAllWithRelationshipsInTenant(tenantId).stream().map(ManagerAssignmentDTO::new).toList();
         }
@@ -59,7 +59,7 @@ public class ManagerAssignmentAdminService {
 
     @Transactional(readOnly = true)
     public ManagerAssignmentDTO findOne(Long id) {
-        if (applicationProperties.getMultitenancy().isEnabled()) {
+        if (applicationProperties.getMultitenancy().isEnabled() && !SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.ADMIN)) {
             UUID tenantId = requireTenantId();
 
             return managerAssignmentRepository
@@ -226,7 +226,10 @@ public class ManagerAssignmentAdminService {
             new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user ID not found")
         );
 
-        if (!tenantMembershipRepository.existsByTenant_IdAndUser_IdAndActiveTrue(tenantId, currentUserId)) {
+        if (
+            !SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.ADMIN) &&
+            !tenantMembershipRepository.existsByTenant_IdAndUser_IdAndActiveTrue(tenantId, currentUserId)
+        ) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User does not belong to the selected organization");
         }
 
