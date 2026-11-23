@@ -1,35 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
-interface LastRun {
-  id: number;
-  status: string | null;
-  startedAt: string | null;
-  finishedAt: string | null;
-  foundCount: number;
-  processedCount: number;
-  errorMessage: string | null;
-}
-
-interface AdminUserSummary {
-  id: number;
-  login: string;
-  email: string | null;
-  activated: boolean;
-  createdDate: string | null;
-
+interface OrganizationStatistics {
+  tenantId: string;
+  tenantName: string;
+  status: string;
   competitorsCount: number;
   sourcesCount: number;
   rssCount: number;
   newsCount: number;
   analysisCount: number;
-
-  lastRun: LastRun | null;
+  collectionRunsCount: number;
 }
 
-interface AdminDashboard {
+interface GlobalStatistics {
+  organizationsCount: number;
   usersCount: number;
   competitorsCount: number;
   sourcesCount: number;
@@ -37,52 +25,7 @@ interface AdminDashboard {
   newsCount: number;
   analysisCount: number;
   collectionRunsCount: number;
-
-  users: AdminUserSummary[];
-}
-
-interface AdminCompetitor {
-  id: number;
-  name: string;
-}
-
-interface AdminSource {
-  id: number;
-  name: string;
-  url: string;
-  sourceType: string | null;
-  active: boolean;
-  competitorId: number | null;
-  competitorName: string | null;
-}
-
-interface AdminRun {
-  id: number;
-  status: string | null;
-  startedAt: string | null;
-  finishedAt: string | null;
-  foundCount: number;
-  processedCount: number;
-  errorMessage: string | null;
-}
-
-interface AdminUserDashboard {
-  id: number;
-  login: string;
-  email: string | null;
-  activated: boolean;
-  createdDate: string | null;
-
-  competitorsCount: number;
-  sourcesCount: number;
-  rssCount: number;
-  newsCount: number;
-  analysisCount: number;
-  collectionRunsCount: number;
-
-  competitors: AdminCompetitor[];
-  sources: AdminSource[];
-  recentRuns: AdminRun[];
+  organizations: OrganizationStatistics[];
 }
 
 @Component({
@@ -93,151 +36,61 @@ interface AdminUserDashboard {
   styleUrls: ['./admin-ci-dashboard.component.scss'],
 })
 export class AdminCiDashboardComponent implements OnInit {
-  dashboard: AdminDashboard = {
-    usersCount: 0,
-    competitorsCount: 0,
-    sourcesCount: 0,
-    rssCount: 0,
-    newsCount: 0,
-    analysisCount: 0,
-    collectionRunsCount: 0,
-    users: [],
-  };
+  readonly dashboard = signal<GlobalStatistics | null>(null);
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly searchText = signal('');
 
-  selectedUser: AdminUserDashboard | null = null;
+  readonly filteredOrganizations = computed(() => {
+    const organizations = this.dashboard()?.organizations ?? [];
+    const search = this.searchText().trim().toLowerCase();
 
-  loading = true;
-  userLoading = false;
+    if (!search) {
+      return organizations;
+    }
 
-  errorMessage = '';
-  userErrorMessage = '';
+    return organizations.filter(
+      tenant => tenant.tenantName.toLowerCase().includes(search) || tenant.tenantId.toLowerCase().includes(search),
+    );
+  });
 
-  searchText = '';
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.loadDashboard();
   }
 
   loadDashboard(): void {
-    this.loading = true;
-    this.errorMessage = '';
+    if (this.loading()) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.errorMessage.set(null);
 
     this.http
-      .get<AdminDashboard>('/api/admin/ci-dashboard')
+      .get<GlobalStatistics>('/api/admin/ci-dashboard/aggregate')
       .pipe(
-        finalize(() => {
-          this.loading = false;
-        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: data => {
-          this.dashboard = data;
+          this.dashboard.set(data);
         },
-        error: error => {
-          console.error('Failed to load admin dashboard', error);
-          this.errorMessage = 'Не удалось загрузить административный dashboard.';
-        },
-      });
-  }
-
-  openUser(user: AdminUserSummary): void {
-    this.userLoading = true;
-    this.userErrorMessage = '';
-
-    this.http
-      .get<AdminUserDashboard>(`/api/admin/ci-dashboard/users/${user.id}`)
-      .pipe(
-        finalize(() => {
-          this.userLoading = false;
-        }),
-      )
-      .subscribe({
-        next: data => {
-          this.selectedUser = data;
-        },
-        error: error => {
-          console.error('Failed to load user dashboard', error);
-          this.userErrorMessage = 'Не удалось загрузить данные пользователя.';
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to load aggregate dashboard', error);
+          this.errorMessage.set(`Не удалось загрузить глобальную статистику (HTTP ${error.status || 'ошибка сети'}).`);
         },
       });
-  }
-
-  closeUser(): void {
-    this.selectedUser = null;
-    this.userErrorMessage = '';
-  }
-
-  onSearch(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.searchText = input.value;
-  }
-
-  get filteredUsers(): AdminUserSummary[] {
-    const value = this.searchText.trim().toLowerCase();
-
-    if (!value) {
-      return this.dashboard.users;
-    }
-
-    return this.dashboard.users.filter(user => {
-      const login = user.login.toLowerCase();
-      const email = user.email?.toLowerCase() ?? '';
-
-      return login.includes(value) || email.includes(value);
-    });
-  }
-
-  runStatusClass(status: string | null | undefined): string {
-    switch (status) {
-      case 'SUCCESS':
-        return 'status-success';
-
-      case 'FAILED':
-        return 'status-failed';
-
-      case 'RUNNING':
-        return 'status-running';
-
-      default:
-        return 'status-unknown';
-    }
-  }
-
-  runStatusLabel(status: string | null | undefined): string {
-    switch (status) {
-      case 'SUCCESS':
-        return 'Успешно';
-
-      case 'FAILED':
-        return 'Ошибка';
-
-      case 'RUNNING':
-        return 'Выполняется';
-
-      default:
-        return 'Нет запусков';
-    }
-  }
-
-  sourceStatusClass(active: boolean): string {
-    return active ? 'source-active' : 'source-disabled';
-  }
-
-  sourceStatusLabel(active: boolean): string {
-    return active ? 'Активен' : 'Выключен';
   }
 
   refresh(): void {
     this.loadDashboard();
+  }
 
-    if (this.selectedUser) {
-      const selectedUserId = this.selectedUser.id;
-      const user = this.dashboard.users.find(item => item.id === selectedUserId);
-
-      if (user) {
-        this.openUser(user);
-      }
-    }
+  onSearch(event: Event): void {
+    this.searchText.set((event.target as HTMLInputElement).value);
   }
 }

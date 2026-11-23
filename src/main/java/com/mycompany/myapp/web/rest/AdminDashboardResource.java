@@ -1,6 +1,7 @@
 package com.mycompany.myapp.web.rest;
 
 import com.mycompany.myapp.service.AdminDashboardService;
+import com.mycompany.myapp.service.GlobalTenantStatisticsService;
 import com.mycompany.myapp.service.dto.AdminDashboardDTO;
 import com.mycompany.myapp.service.dto.AdminUserDashboardDTO;
 import java.util.List;
@@ -15,8 +16,19 @@ public class AdminDashboardResource {
 
     private final AdminDashboardService adminDashboardService;
 
-    public AdminDashboardResource(AdminDashboardService adminDashboardService) {
+    private final GlobalTenantStatisticsService globalTenantStatisticsService;
+
+    public AdminDashboardResource(
+        AdminDashboardService adminDashboardService,
+        GlobalTenantStatisticsService globalTenantStatisticsService
+    ) {
         this.adminDashboardService = adminDashboardService;
+        this.globalTenantStatisticsService = globalTenantStatisticsService;
+    }
+
+    @GetMapping("/aggregate")
+    public ResponseEntity<GlobalTenantStatisticsService.GlobalStats> getAggregateStatistics() {
+        return ResponseEntity.ok(globalTenantStatisticsService.getStatistics());
     }
 
     @GetMapping("")
