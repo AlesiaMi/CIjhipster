@@ -1,0 +1,6 @@
+services:
+  backend:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/CIjhipster_tenant_demo
+      APPLICATION_MULTITENANCY_ENABLED: 'true'
+      SPRING_DATA_REDIS_DATABASE: '1'

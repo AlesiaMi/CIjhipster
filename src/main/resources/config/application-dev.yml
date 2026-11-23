@@ -96,4 +96,4 @@ jhipster:
 
 openrouter:
   api-key: ${OPENROUTER_API_KEY}
-  model: dots-studio/dots-3-note-preview:free
+  model: openrouter/free
