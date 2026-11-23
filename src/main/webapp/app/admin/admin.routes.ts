@@ -37,6 +37,12 @@ const routes: Routes = [
     loadComponent: () => import('./manager-assignments/manager-assignments.component').then(m => m.ManagerAssignmentsComponent),
     title: 'Manager assignments',
   },
+  {
+    path: 'tenants',
+    loadComponent: () => import('./tenants/tenant-management.component').then(m => m.TenantManagementComponent),
+    title: 'Управление организациями',
+  },
+
   /* jhipster-needle-add-admin-route - JHipster will add admin routes here */
 ];
 

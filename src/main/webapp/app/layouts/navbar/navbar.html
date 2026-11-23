@@ -166,6 +166,12 @@
                 <span>Менеджеры и клиенты</span>
               </a>
             </li>
+            <li>
+              <a class="dropdown-item" routerLink="/admin/tenants" routerLinkActive="active" (click)="collapseNavbar()">
+                <fa-icon icon="users-cog" [fixedWidth]="true" />
+                <span>Организации</span>
+              </a>
+            </li>
             <!-- jhipster-needle-add-element-to-admin-menu - JHipster will add entities to the admin menu here -->
             <li>
               <a class="dropdown-item" routerLink="/admin/metrics" routerLinkActive="active" (click)="collapseNavbar()">

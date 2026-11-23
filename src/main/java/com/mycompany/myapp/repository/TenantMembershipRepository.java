@@ -38,4 +38,19 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
         """
     )
     List<TenantMembership> findActiveMembershipsByUserId(@Param("userId") Long userId, @Param("status") TenantStatus status);
+
+    Optional<TenantMembership> findOneByUser_IdAndActiveTrue(Long userId);
+
+    Optional<TenantMembership> findOneByTenant_IdAndUser_Id(UUID tenantId, Long userId);
+
+    @Query(
+        """
+        SELECT membership
+        FROM TenantMembership membership
+        JOIN FETCH membership.user
+        WHERE membership.tenant.id = :tenantId
+        ORDER BY membership.createdAt
+        """
+    )
+    List<TenantMembership> findAllByTenantIdWithUser(@Param("tenantId") UUID tenantId);
 }

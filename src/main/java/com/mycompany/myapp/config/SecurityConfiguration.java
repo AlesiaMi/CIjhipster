@@ -4,6 +4,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 
 import com.mycompany.myapp.multitenancy.TenantContextFilter;
 import com.mycompany.myapp.repository.TenantMembershipRepository;
+import com.mycompany.myapp.repository.TenantRepository;
 import com.mycompany.myapp.security.*;
 import com.mycompany.myapp.web.filter.SpaWebFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -43,12 +44,16 @@ public class SecurityConfiguration {
     public SecurityFilterChain filterChain(
         HttpSecurity http,
         TenantMembershipRepository tenantMembershipRepository,
+        TenantRepository tenantRepository,
         @Value("${application.multitenancy.enabled:false}") boolean multitenancyEnabled
     ) {
         http.cors(withDefaults())
             .csrf(csrf -> csrf.disable())
             .addFilterAfter(new SpaWebFilter(), BasicAuthenticationFilter.class)
-            .addFilterAfter(new TenantContextFilter(tenantMembershipRepository, multitenancyEnabled), BearerTokenAuthenticationFilter.class)
+            .addFilterAfter(
+                new TenantContextFilter(tenantMembershipRepository, tenantRepository, multitenancyEnabled),
+                BearerTokenAuthenticationFilter.class
+            )
             .headers(headers ->
                 headers
                     .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))
@@ -75,8 +80,7 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
-                    .requestMatchers("/api/analysis-test/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/import/progress/ws").permitAll()
+                    .requestMatchers("/api/analysis-test/**").hasAuthority(AuthoritiesConstants.ADMIN)                    .requestMatchers(HttpMethod.GET, "/api/import/progress/ws").permitAll()
                     .requestMatchers("/api/**").authenticated()                    
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/management/health").permitAll()

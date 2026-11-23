@@ -82,6 +82,10 @@ public class TenantMembership implements Serializable {
         return role;
     }
 
+    public void setRole(TenantRole role) {
+        this.role = Objects.requireNonNull(role);
+    }
+
     public boolean isActive() {
         return active;
     }

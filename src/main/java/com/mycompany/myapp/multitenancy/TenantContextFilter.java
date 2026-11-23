@@ -3,6 +3,8 @@ package com.mycompany.myapp.multitenancy;
 import com.mycompany.myapp.domain.TenantMembership;
 import com.mycompany.myapp.domain.enumeration.TenantStatus;
 import com.mycompany.myapp.repository.TenantMembershipRepository;
+import com.mycompany.myapp.repository.TenantRepository;
+import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,7 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
-import org.springframework.http.HttpMethod;
+import java.util.UUID;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,11 +21,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class TenantContextFilter extends OncePerRequestFilter {
 
     private final TenantMembershipRepository tenantMembershipRepository;
-
+    private final TenantRepository tenantRepository;
     private final boolean enabled;
 
-    public TenantContextFilter(TenantMembershipRepository tenantMembershipRepository, boolean enabled) {
+    public TenantContextFilter(TenantMembershipRepository tenantMembershipRepository, TenantRepository tenantRepository, boolean enabled) {
         this.tenantMembershipRepository = tenantMembershipRepository;
+        this.tenantRepository = tenantRepository;
         this.enabled = enabled;
     }
 
@@ -32,6 +35,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
         if (!enabled) {
             return true;
         }
+
         String path = request.getServletPath();
 
         return (
@@ -39,10 +43,9 @@ public class TenantContextFilter extends OncePerRequestFilter {
             path.equals("/api/register") ||
             path.equals("/api/activate") ||
             path.startsWith("/api/account/reset-password/") ||
-            path.startsWith("/api/analysis-test/") ||
             path.equals("/api/import/progress/ws") ||
-            path.startsWith("/api/account/") ||
-            (HttpMethod.POST.matches(request.getMethod()) && path.equals("/api/tenants"))
+            path.equals("/api/account") ||
+            path.startsWith("/api/account/")
         );
     }
 
@@ -61,15 +64,70 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 return;
             }
 
+            // Global organization management does not require tenant membership.
+            String path = request.getServletPath();
+
+            boolean globalTenantManagement = path.equals("/api/admin/tenants") || path.startsWith("/api/admin/tenants/");
+
+            boolean isGlobalAdmin = authentication
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority -> AuthoritiesConstants.ADMIN.equals(authority.getAuthority()));
+
+            boolean globalManagerAssignmentsRead =
+                "GET".equals(request.getMethod()) &&
+                (path.equals("/api/admin/manager-assignments") || path.startsWith("/api/admin/manager-assignments/"));
+
+            boolean globalAdminApi =
+                globalTenantManagement ||
+                globalManagerAssignmentsRead ||
+                path.equals("/api/admin/ci-dashboard/aggregate") ||
+                path.equals("/api/admin/users") ||
+                path.startsWith("/api/admin/users/") ||
+                path.equals("/api/authorities") ||
+                path.startsWith("/api/authorities/");
+            if (isGlobalAdmin && globalAdminApi) {
+                // Global operations use public tables.
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            if (isGlobalAdmin) {
+                // Tenant business operations require explicit selection.
+                String tenantHeader = request.getHeader("X-Tenant-Id");
+
+                if (tenantHeader == null || tenantHeader.isBlank()) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "X-Tenant-Id is required for tenant operations");
+                    return;
+                }
+
+                UUID tenantId;
+
+                try {
+                    tenantId = UUID.fromString(tenantHeader);
+                } catch (IllegalArgumentException exception) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid X-Tenant-Id");
+                    return;
+                }
+
+                if (!tenantRepository.existsByIdAndStatus(tenantId, TenantStatus.ACTIVE)) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Organization is not active");
+                    return;
+                }
+
+                TenantContext.setTenantId(tenantId);
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             // Получаем ID пользователя из JWT.
             Optional<Long> userIdOptional = SecurityUtils.getCurrentUserId();
-
             if (userIdOptional.isEmpty()) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Authenticated user ID was not found");
                 return;
             }
 
-            Long userId = userIdOptional.get();
+            Long userId = userIdOptional.orElseThrow();
 
             // Ищем единственное активное членство пользователя.
             Optional<TenantMembership> membershipOptional = tenantMembershipRepository.findActiveMembershipByUserId(
@@ -82,7 +140,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 return;
             }
 
-            TenantMembership membership = membershipOptional.get();
+            TenantMembership membership = membershipOptional.orElseThrow();
 
             // Устанавливаем организацию для текущего запроса.
             TenantContext.setTenantId(membership.getTenant().getId());
