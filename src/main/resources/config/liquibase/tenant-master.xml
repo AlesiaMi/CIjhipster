@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <property name="datetimeType" value="datetime" dbms="postgresql"/>
+
+    <!-- Sequence for tenant business entities -->
+    <changeSet id="20261116090000-tenant-sequence" author="cijhipster">
+        <createSequence
+            sequenceName="sequence_generator"
+            startValue="1050"
+            incrementBy="50"/>
+    </changeSet>
+
+    <!-- Business tables -->
+    <include file="config/liquibase/changelog/20260622204709_added_entity_Competitor.xml"/>
+    <include file="config/liquibase/changelog/20260622204710_added_entity_DataSource.xml"/>
+    <include file="config/liquibase/changelog/20260622204711_added_entity_Keyword.xml"/>
+    <include file="config/liquibase/changelog/20260622204712_added_entity_CollectionRun.xml"/>
+    <include file="config/liquibase/changelog/20260622204713_added_entity_NewsItem.xml"/>
+    <include file="config/liquibase/changelog/20260622204714_added_entity_AnalysisResult.xml"/>
+    <include file="config/liquibase/changelog/20260622204715_added_entity_CiAlert.xml"/>
+    <include file="config/liquibase/changelog/20260622204716_added_entity_AnalystProfile.xml"/>
+
+    <!-- Relationships within tenant -->
+    <include file="config/liquibase/changelog/20260622204710_added_entity_constraints_DataSource.xml"/>
+    <include file="config/liquibase/changelog/20260622204711_added_entity_constraints_Keyword.xml"/>
+    <include file="config/liquibase/changelog/20260622204713_added_entity_constraints_NewsItem.xml"/>
+    <include file="config/liquibase/changelog/20260622204714_added_entity_constraints_AnalysisResult.xml"/>
+    <include file="config/liquibase/changelog/20260622204715_added_entity_constraints_CiAlert.xml"/>
+
+    <!-- AnalystProfile references global users -->
+    <changeSet id="20261116090000-tenant-profile-fk" author="cijhipster">
+        <addForeignKeyConstraint
+            baseTableName="analyst_profile"
+            baseColumnNames="user_id"
+            constraintName="fk_analyst_profile__user_id"
+            referencedTableSchemaName="public"
+            referencedTableName="jhi_user"
+            referencedColumnNames="id"/>
+
+        <addForeignKeyConstraint
+            baseTableName="rel_analyst_profile__competitors"
+            baseColumnNames="analyst_profile_id"
+            constraintName="fk_rel_analyst_profile__competitors__analyst_profile_id"
+            referencedTableName="analyst_profile"
+            referencedColumnNames="id"/>
+
+        <addForeignKeyConstraint
+            baseTableName="rel_analyst_profile__competitors"
+            baseColumnNames="competitors_id"
+            constraintName="fk_rel_analyst_profile__competitors__competitors_id"
+            referencedTableName="competitor"
+            referencedColumnNames="id"/>
+    </changeSet>
+
+    <!-- Owner columns and references to public users -->
+    <changeSet id="20261116090000-tenant-owners" author="cijhipster">
+        <addColumn tableName="competitor">
+            <column name="owner_id" type="bigint"/>
+        </addColumn>
+
+        <addColumn tableName="collection_run">
+            <column name="owner_id" type="bigint"/>
+        </addColumn>
+
+        <addForeignKeyConstraint
+            baseTableName="competitor"
+            baseColumnNames="owner_id"
+            constraintName="fk_competitor__owner_id"
+            referencedTableSchemaName="public"
+            referencedTableName="jhi_user"
+            referencedColumnNames="id"/>
+
+        <addForeignKeyConstraint
+            baseTableName="collection_run"
+            baseColumnNames="owner_id"
+            constraintName="fk_collection_run__owner_id"
+            referencedTableSchemaName="public"
+            referencedTableName="jhi_user"
+            referencedColumnNames="id"/>
+
+        <createIndex indexName="idx_competitor__owner_id" tableName="competitor">
+            <column name="owner_id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_collection_run__owner_id" tableName="collection_run">
+            <column name="owner_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Additional business indexes -->
+    <include file="config/liquibase/changelog/20260830_add_news_item_collected_at_index.xml"/>
+    <include file="config/liquibase/changelog/20261006135000_add_news_item_import_indexes.xml"/>
+
+</databaseChangeLog>

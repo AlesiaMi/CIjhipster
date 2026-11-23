@@ -1,5 +1,6 @@
 package com.mycompany.myapp.service;
 
+import com.mycompany.myapp.multitenancy.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -12,8 +13,7 @@ public class TenantCacheVersionService {
 
     private static final Logger LOG = LoggerFactory.getLogger(TenantCacheVersionService.class);
 
-    private static final String USER_VERSION_PREFIX = "tenant-cache-version:user:";
-    private static final String GLOBAL_VERSION_KEY = "tenant-cache-version:global";
+    private static final String CACHE_VERSION_PREFIX = "tenant-cache-version:";
 
     private final StringRedisTemplate redisTemplate;
 
@@ -37,13 +37,12 @@ public class TenantCacheVersionService {
     }
 
     public String namespace(Long ownerId) {
+        String tenant = TenantContext.getTenantIdentifier();
         long version = getVersion(ownerId);
 
-        if (ownerId == null) {
-            return "global:v" + version;
-        }
+        String scope = ownerId == null ? "global" : "owner:" + ownerId;
 
-        return "owner:" + ownerId + ":v" + version;
+        return "tenant:" + tenant + ":" + scope + ":v" + version;
     }
 
     public void invalidateAfterCommit(Long ownerId) {
@@ -64,25 +63,37 @@ public class TenantCacheVersionService {
     /**
      * Инвалидирует кэш конкретного владельца и глобальный ADMIN-кэш.
      */
+
     public void invalidate(Long ownerId) {
         if (ownerId != null) {
-            Long userVersion = redisTemplate.opsForValue().increment(USER_VERSION_PREFIX + ownerId);
+            Long userVersion = redisTemplate.opsForValue().increment(versionKey(ownerId));
 
             LOG.debug("Tenant cache invalidated for owner {}. New version: {}", ownerId, userVersion);
         }
 
-        Long globalVersion = redisTemplate.opsForValue().increment(GLOBAL_VERSION_KEY);
+        Long globalVersion = redisTemplate.opsForValue().increment(versionKey(null));
 
-        LOG.debug("Global cache invalidated. New version: {}", globalVersion);
+        LOG.debug("Tenant global cache invalidated. Version: {}", globalVersion);
+
+        // Invalidate aggregate ADMIN cache as well.
+        if (TenantContext.hasTenant()) {
+            redisTemplate.opsForValue().increment(CACHE_VERSION_PREFIX + "public:global");
+        }
     }
 
     public void invalidateGlobal() {
-        Long globalVersion = redisTemplate.opsForValue().increment(GLOBAL_VERSION_KEY);
+        redisTemplate.opsForValue().increment(versionKey(null));
 
-        LOG.debug("Global cache invalidated. New version: {}", globalVersion);
+        if (TenantContext.hasTenant()) {
+            redisTemplate.opsForValue().increment(CACHE_VERSION_PREFIX + "public:global");
+        }
     }
 
     private String versionKey(Long ownerId) {
-        return ownerId == null ? GLOBAL_VERSION_KEY : USER_VERSION_PREFIX + ownerId;
+        String tenant = TenantContext.getTenantIdentifier();
+
+        String scope = ownerId == null ? "global" : "user:" + ownerId;
+
+        return CACHE_VERSION_PREFIX + tenant + ":" + scope;
     }
 }

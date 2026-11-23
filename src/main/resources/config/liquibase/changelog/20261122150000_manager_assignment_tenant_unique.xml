@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261122150000-1" author="cijhipster">
+
+        <!-- Удаляем глобальную уникальность пары менеджер-клиент -->
+        <dropUniqueConstraint
+            schemaName="public"
+            tableName="manager_assignment"
+            constraintName="ux_manager_assignment_manager_client"/>
+
+        <!-- Уникальность пары внутри одной организации -->
+        <addUniqueConstraint
+            schemaName="public"
+            tableName="manager_assignment"
+            columnNames="tenant_id, manager_id, client_user_id"
+            constraintName="ux_manager_assignment_tenant_manager_client"/>
+
+        <!-- Для старых записей без tenant сохраняем уникальность -->
+        <sql dbms="postgresql">
+            CREATE UNIQUE INDEX ux_manager_assignment_legacy_manager_client
+            ON public.manager_assignment (manager_id, client_user_id)
+            WHERE tenant_id IS NULL;
+        </sql>
+
+    </changeSet>
+</databaseChangeLog>

@@ -113,6 +113,11 @@ public class Tenant implements Serializable, Persistable<UUID> {
         return failureReason;
     }
 
+    public void markProvisioning() {
+        this.status = TenantStatus.PROVISIONING;
+        this.failureReason = null;
+    }
+
     public void markActive() {
         this.status = TenantStatus.ACTIVE;
         this.failureReason = null;
