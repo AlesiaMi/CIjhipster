@@ -1,4 +1,4 @@
-<div class="container-fluid mt-4">
+<div class="container-fluid mt-4 ei-client-dashboard">
   @if (isManager) {
     <div class="card shadow-sm mb-4">
       <div class="card-body">
@@ -51,7 +51,7 @@
   }
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h2>📊 Competitive Intelligence Dashboard</h2>
+      <h2>Конкурентная аналитика</h2>
       <small class="text-muted"> Мониторинг новостей, AI-анализ и уведомления </small>
     </div>
 
@@ -63,13 +63,13 @@
         [title]="canRunCollection() ? 'Запустить сбор новостей' : 'Нет разрешения COLLECTION_RUN'"
       >
         @if (collectionRunning) {
-          ⏳ Запуск...
+          Запуск...
         } @else {
-          ▶ Собрать новости
+          Собрать новости
         }
       </button>
 
-      <button class="btn btn-primary" (click)="refresh()" [disabled]="loading">🔄 Обновить</button>
+      <button class="btn btn-primary" (click)="refresh()" [disabled]="loading">Обновить</button>
     </div>
   </div>
   @if (collectionMessage) {

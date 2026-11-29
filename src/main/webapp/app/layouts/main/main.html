@@ -1,13 +1,26 @@
 <jhi-page-ribbon />
 
-<div>
-  <router-outlet name="navbar" />
-</div>
+<div class="ei-layout">
+  <aside class="ei-sidebar" aria-label="Главная навигация">
+    <router-outlet name="navbar" />
+  </aside>
 
-<div class="container-fluid">
-  <div class="card jh-card">
-    <router-outlet />
+  <div class="ei-workspace">
+    <header class="ei-topbar">
+      <div>
+        <div class="ei-topbar-title">Платформа конкурентной аналитики</div>
+        <div class="ei-topbar-caption">CIjhipster · Intelligence workspace</div>
+      </div>
+
+      <div class="ei-topbar-pill">Рабочее пространство</div>
+    </header>
+
+    <main class="ei-content container-fluid" id="main-content">
+      <div class="card jh-card">
+        <router-outlet />
+      </div>
+    </main>
+
+    <jhi-footer />
   </div>
-
-  <jhi-footer />
 </div>

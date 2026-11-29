@@ -1,80 +1,45 @@
-<div class="row">
-  <div class="col-md-3">
-    <span class="hipster img-fluid rounded"></span>
+<section class="ei-home">
+  <div class="ei-home-hero">
+    <div class="ei-home-eyebrow">CIjhipster · Intelligence Platform</div>
+
+    <h1>Конкурентная аналитика в едином рабочем пространстве</h1>
+
+    <p>Мониторинг источников и конкурентов, автоматизированный сбор новостей и аналитика с использованием искусственного интеллекта.</p>
+
+    @if (account(); as accountRef) {
+      <div class="ei-home-account">
+        <span id="home-logged-message" jhiTranslate="home.logged.message" [translateValues]="{ username: accountRef.login }">
+          Вы вошли как {{ accountRef.login }}.
+        </span>
+      </div>
+
+      <a routerLink="/dashboard" class="btn btn-light"> Перейти к аналитике </a>
+    } @else {
+      <button type="button" class="btn btn-light" (click)="login()">Войти в систему</button>
+
+      <div class="mt-3 small" style="color: #c9d6ef">
+        <a routerLink="/account/register" style="color: #fff; text-decoration: underline"> Зарегистрироваться </a>
+      </div>
+    }
   </div>
 
-  <div class="col-md-9">
-    <h1 class="display-4"><span jhiTranslate="home.title">Welcome, Java Hipster!</span> (C Ijhipster)</h1>
+  <div class="ei-home-features">
+    <article class="ei-home-feature">
+      <span class="ei-home-feature-mark">01</span>
+      <h3>Мониторинг конкурентов</h3>
+      <p>Единая рабочая область для конкурентов, источников, публикаций и истории сбора.</p>
+    </article>
 
-    <p class="lead" jhiTranslate="home.subtitle">This is your homepage</p>
+    <article class="ei-home-feature">
+      <span class="ei-home-feature-mark">02</span>
+      <h3>AI-аналитика</h3>
+      <p>Результаты анализа новостей и структурированные аналитические материалы.</p>
+    </article>
 
-    <div>
-      @if (account(); as accountRef) {
-        <div class="alert alert-success">
-          <span id="home-logged-message" jhiTranslate="home.logged.message" [translateValues]="{ username: accountRef.login }"
-            >You are logged in as user &quot;{{ accountRef.login }}&quot;.</span
-          >
-        </div>
-      } @else {
-        <div class="alert alert-warning">
-          <span jhiTranslate="global.messages.info.authenticated.prefix">If you want to </span>
-          <a class="alert-link" (click)="login()" jhiTranslate="global.messages.info.authenticated.link">sign in</a
-          ><span jhiTranslate="global.messages.info.authenticated.suffix"
-            >, you can try the default accounts:<br />- Administrator (login=&quot;admin&quot; and password=&quot;admin&quot;) <br />- User
-            (login=&quot;user&quot; and password=&quot;user&quot;).</span
-          >
-        </div>
-
-        <div class="alert alert-warning">
-          <span jhiTranslate="global.messages.info.register.noaccount">You don&apos;t have an account yet?</span>&nbsp;
-          <a class="alert-link" routerLink="/account/register" jhiTranslate="global.messages.info.register.link">Register a new account</a>
-        </div>
-      }
-    </div>
-
-    <p jhiTranslate="home.question">If you have any questions on JHipster:</p>
-
-    <ul>
-      <li>
-        <a href="https://www.jhipster.tech/" target="_blank" rel="noopener noreferrer" jhiTranslate="home.link.homepage"
-          >JHipster homepage</a
-        >
-      </li>
-      <li>
-        <a
-          href="https://stackoverflow.com/tags/jhipster/info"
-          target="_blank"
-          rel="noopener noreferrer"
-          jhiTranslate="home.link.stackoverflow"
-          >JHipster on Stack Overflow</a
-        >
-      </li>
-      <li>
-        <a
-          href="https://github.com/jhipster/generator-jhipster/issues?state=open"
-          target="_blank"
-          rel="noopener noreferrer"
-          jhiTranslate="home.link.bugtracker"
-          >JHipster bug tracker</a
-        >
-      </li>
-      <li>
-        <a href="https://gitter.im/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer" jhiTranslate="home.link.chat"
-          >JHipster public chat room</a
-        >
-      </li>
-      <li>
-        <a href="https://twitter.com/jhipster" target="_blank" rel="noopener noreferrer" jhiTranslate="home.link.follow"
-          >follow &#64;jhipster on Twitter</a
-        >
-      </li>
-    </ul>
-
-    <p>
-      <span jhiTranslate="home.like">If you like JHipster, don&apos;t forget to give us a star on</span>
-      <a href="https://github.com/jhipster/generator-jhipster" target="_blank" rel="noopener noreferrer" jhiTranslate="home.github"
-        >GitHub</a
-      >!
-    </p>
+    <article class="ei-home-feature">
+      <span class="ei-home-feature-mark">03</span>
+      <h3>Разделение организаций</h3>
+      <p>Изолированные рабочие пространства, доступ по ролям и централизованное управление.</p>
+    </article>
   </div>
-</div>
+</section>

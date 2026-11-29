@@ -2,47 +2,87 @@
   display: block;
 }
 
-.user-search {
-  width: 280px;
+.ei-admin-dashboard {
+  padding-top: 0 !important;
 }
 
-.card {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+.ei-admin-dashboard > .d-flex:first-child {
+  margin-bottom: 25px !important;
 }
 
-.card-header {
-  background: #f8f9fa;
+.ei-admin-dashboard h2 {
+  font-size: 1.76rem;
+  font-weight: 780;
+  letter-spacing: -0.035em;
 }
 
-.table th {
-  font-size: 0.8rem;
-  white-space: nowrap;
+.ei-admin-dashboard > .row.g-3.mb-4 > div > .card {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+  border: 1px solid #e2e9f4;
+  border-radius: 15px;
+  box-shadow: 0 5px 22px rgba(22, 43, 79, 0.04);
 }
 
-.table td {
-  font-size: 0.875rem;
+.ei-admin-dashboard > .row.g-3.mb-4 > div > .card::after {
+  content: '';
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  top: -25px;
+  right: -25px;
+  background: rgba(67, 110, 220, 0.065);
 }
 
-.source-url {
-  max-width: 320px;
-  font-size: 0.78rem;
-  word-break: break-all;
+.ei-admin-dashboard > .row.g-3.mb-4 > div:nth-child(4n + 2) > .card::after {
+  background: rgba(18, 156, 129, 0.08);
 }
 
-.run-error {
-  max-width: 350px;
-  white-space: normal;
-  word-break: break-word;
+.ei-admin-dashboard > .row.g-3.mb-4 > div:nth-child(4n + 3) > .card::after {
+  background: rgba(123, 97, 215, 0.08);
 }
 
-@media (max-width: 768px) {
-  .user-search {
+.ei-admin-dashboard > .row.g-3.mb-4 > div > .card .card-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 21px 24px;
+}
+
+.ei-admin-dashboard > .row.g-3.mb-4 > div > .card .fs-3 {
+  font-weight: 790 !important;
+  font-size: 2rem !important;
+  letter-spacing: -0.055em;
+  color: #172844;
+  line-height: 1;
+}
+
+.ei-admin-dashboard > .row.g-3.mb-4 > div > .card .small {
+  font-size: 0.79rem;
+}
+
+.ei-admin-dashboard > .card > .card-header {
+  min-height: 70px;
+}
+
+.ei-admin-dashboard .table tbody td:first-child .small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+  max-width: 240px;
+}
+
+.ei-admin-dashboard input[type='search'] {
+  min-width: 220px;
+}
+
+@media (max-width: 767.98px) {
+  .ei-admin-dashboard input[type='search'] {
     width: 100%;
-    margin-top: 0.75rem;
-  }
-
-  .card-header {
-    align-items: flex-start !important;
-    flex-direction: column;
+    max-width: none !important;
   }
 }

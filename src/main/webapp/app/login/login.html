@@ -1,59 +1,72 @@
-<div>
-  <div class="d-flex justify-content-center">
-    <div class="col-lg-6 col-md-8 col-sm-10">
-      <h1 data-cy="loginTitle" jhiTranslate="login.title">Sign in</h1>
-      @if (authenticationError()) {
-        <div class="alert alert-danger" data-cy="loginError" jhiTranslate="login.messages.error.authentication">
-          <strong>Failed to sign in!</strong> Please check your credentials and try again.
-        </div>
-      }
-      <form class="form" (ngSubmit)="login()" [formGroup]="loginForm">
-        <div class="mb-3">
-          <label class="form-label" for="username" jhiTranslate="global.form.username.label">Username</label>
-          <input
-            type="text"
-            #username
-            class="form-control"
-            name="username"
-            id="username"
-            placeholder="{{ 'global.form.username.placeholder' | translate }}"
-            formControlName="username"
-            data-cy="username"
-          />
-        </div>
+<section class="ei-auth-page">
+  <div class="ei-auth-aside">
+    <div class="ei-eyebrow">CIJHIPSTER / SECURE WORKSPACE</div>
 
-        <div class="mb-3">
-          <label class="form-label" for="password" jhiTranslate="login.form.password">Password</label>
-          <input
-            type="password"
-            class="form-control"
-            name="password"
-            id="password"
-            placeholder="{{ 'login.form.password.placeholder' | translate }}"
-            formControlName="password"
-            data-cy="password"
-          />
-        </div>
+    <h2>Информация. Аналитика. Решения.</h2>
 
-        <div class="form-check">
-          <label class="form-check-label" for="rememberMe">
-            <input class="form-check-input" type="checkbox" name="rememberMe" id="rememberMe" formControlName="rememberMe" />
-            <span jhiTranslate="login.form.rememberme">Remember me</span>
-          </label>
-        </div>
+    <p>Войдите в своё рабочее пространство конкурентной разведки, чтобы продолжить мониторинг и анализ.</p>
+  </div>
 
-        <button type="submit" class="btn btn-primary" data-cy="submit" jhiTranslate="login.form.button">Sign in</button>
-      </form>
-      <div class="mt-3 alert alert-warning">
-        <a class="alert-link" routerLink="/account/reset/request" data-cy="forgetYourPasswordSelector" jhiTranslate="login.password.forgot"
-          >Did you forget your password?</a
-        >
+  <div class="ei-auth-form">
+    <h1 data-cy="loginTitle" jhiTranslate="login.title">Вход в систему</h1>
+
+    <p class="text-muted mb-4">Введите данные своей учётной записи</p>
+
+    @if (authenticationError()) {
+      <div class="alert alert-danger" data-cy="loginError" jhiTranslate="login.messages.error.authentication">
+        <strong>Не удалось войти.</strong>
+        Проверьте учётные данные.
+      </div>
+    }
+
+    <form class="form" (ngSubmit)="login()" [formGroup]="loginForm">
+      <div class="mb-3">
+        <label class="form-label" for="username" jhiTranslate="global.form.username.label"> Логин </label>
+
+        <input
+          type="text"
+          #username
+          class="form-control"
+          name="username"
+          id="username"
+          placeholder="{{ 'global.form.username.placeholder' | translate }}"
+          formControlName="username"
+          data-cy="username"
+        />
       </div>
 
-      <div class="alert alert-warning">
-        <span jhiTranslate="global.messages.info.register.noaccount">You don&apos;t have an account yet?</span>
-        <a class="alert-link" routerLink="/account/register" jhiTranslate="global.messages.info.register.link">Register a new account</a>
+      <div class="mb-3">
+        <label class="form-label" for="password" jhiTranslate="login.form.password"> Пароль </label>
+
+        <input
+          type="password"
+          class="form-control"
+          name="password"
+          id="password"
+          placeholder="{{ 'login.form.password.placeholder' | translate }}"
+          formControlName="password"
+          data-cy="password"
+        />
+      </div>
+
+      <div class="form-check">
+        <label class="form-check-label" for="rememberMe">
+          <input class="form-check-input" type="checkbox" name="rememberMe" id="rememberMe" formControlName="rememberMe" />
+          <span jhiTranslate="login.form.rememberme"> Запомнить меня </span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" data-cy="submit" jhiTranslate="login.form.button">Войти</button>
+    </form>
+
+    <div class="ei-auth-help">
+      <a routerLink="/account/reset/request" data-cy="forgetYourPasswordSelector" jhiTranslate="login.password.forgot"> Забыли пароль? </a>
+
+      <div class="mt-2">
+        <span jhiTranslate="global.messages.info.register.noaccount"> Нет учётной записи? </span>
+
+        <a routerLink="/account/register" jhiTranslate="global.messages.info.register.link"> Регистрация </a>
       </div>
     </div>
   </div>
-</div>
+</section>

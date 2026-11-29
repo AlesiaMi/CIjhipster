@@ -20,7 +20,7 @@ services:
       CIJHIPSTER_MCP_KEY_FILE: /run/credentials/mcp-access-key
 
       CIJHIPSTER_MCP_ENABLE_WRITES: 'true'
-      CIJHIPSTER_MCP_TEST_COMPETITOR_ID: '10005851'
+      CIJHIPSTER_MCP_TEST_COMPETITOR_ID: '1701'
 
     volumes:
       - ${HOME}/.config/cijhipster-mcp:/run/credentials:ro

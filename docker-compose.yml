@@ -46,6 +46,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod,secret-samples,api-docs
 
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: DEBUG
+      LOGGING_LEVEL_ORG_HIBERNATE_ORM_JDBC_BIND: TRACE
+
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/CIjhipster
       SPRING_DATASOURCE_USERNAME: CIjhipster
       SPRING_DATASOURCE_PASSWORD: CIjhipster

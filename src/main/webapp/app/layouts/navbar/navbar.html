@@ -1,4 +1,4 @@
-<nav data-cy="navbar" class="navbar navbar-light navbar-expand-md bg-light">
+<nav data-cy="navbar" class="navbar ei-nav navbar-dark">
   <div class="container-fluid">
     <a class="navbar-brand logo" routerLink="/" (click)="collapseNavbar()">
       <span class="logo-img"></span>
@@ -16,6 +16,7 @@
       <fa-icon icon="bars" />
     </a>
     <div class="navbar-collapse collapse" id="navbarResponsive" [ngbCollapse]="isNavbarCollapsed()">
+      <div class="ei-nav-group-title">НАВИГАЦИЯ</div>
       <ul class="navbar-nav ms-auto">
         <li class="nav-item" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
           <a class="nav-link" routerLink="/" (click)="collapseNavbar()">
@@ -28,7 +29,7 @@
         @if (account() !== null) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/dashboard" routerLinkActive="active" (click)="collapseNavbar()">
-              <span>Дашборд</span>
+              <span><fa-icon icon="tachometer-alt" /> Дашборд</span>
             </a>
           </li>
           <li

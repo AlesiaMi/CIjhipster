@@ -82,7 +82,7 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/analysis-test/**").hasAuthority(AuthoritiesConstants.ADMIN)                    .requestMatchers(HttpMethod.GET, "/api/import/progress/ws").permitAll()
                     .requestMatchers("/api/**").authenticated()                    
-                    .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .requestMatchers("/v3/api-docs/**").authenticated()
                     .requestMatchers("/management/health").permitAll()
                     .requestMatchers("/management/health/**").permitAll()
                     .requestMatchers("/management/info").permitAll()
