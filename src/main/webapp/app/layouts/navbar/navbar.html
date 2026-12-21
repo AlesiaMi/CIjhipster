@@ -173,6 +173,13 @@
                 <span>Организации</span>
               </a>
             </li>
+            <li>
+              <a class="dropdown-item" routerLink="/admin/application-settings" routerLinkActive="active" (click)="collapseNavbar()">
+                <fa-icon icon="cogs" [fixedWidth]="true" />
+
+                <span>Application Settings</span>
+              </a>
+            </li>
             <!-- jhipster-needle-add-element-to-admin-menu - JHipster will add entities to the admin menu here -->
             <li>
               <a class="dropdown-item" routerLink="/admin/metrics" routerLinkActive="active" (click)="collapseNavbar()">

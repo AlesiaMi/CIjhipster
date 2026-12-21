@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261214090000-1" author="cijhipster">
+
+        <createTable schemaName="public" tableName="application_settings">
+
+            <column name="id" type="bigint">
+                <constraints primaryKey="true"
+                             primaryKeyName="pk_application_settings"
+                             nullable="false"/>
+            </column>
+
+            <column name="perplexity_prompt" type="text">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="perplexity_live_enabled" type="boolean"
+                    defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="perplexity_max_news" type="integer"
+                    defaultValueNumeric="2">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="perplexity_search_days" type="integer"
+                    defaultValueNumeric="30">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="perplexity_max_tokens" type="integer"
+                    defaultValueNumeric="600">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="perplexity_effort" type="varchar(30)"
+                    defaultValue="fast">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="version" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+
+        </createTable>
+
+        <sql>
+            ALTER TABLE public.application_settings
+                ADD CONSTRAINT chk_application_settings_singleton
+                CHECK (id = 1);
+
+            ALTER TABLE public.application_settings
+                ADD CONSTRAINT chk_application_settings_limits
+                CHECK (
+                    perplexity_max_news BETWEEN 1 AND 10
+                    AND perplexity_search_days BETWEEN 1 AND 365
+                    AND perplexity_max_tokens BETWEEN 100 AND 8000
+                );
+        </sql>
+
+        <insert schemaName="public" tableName="application_settings">
+            <column name="id" valueNumeric="1"/>
+            <column name="perplexity_prompt"
+                    value="Найди актуальные новости указанной компании. Предпочитай официальный сайт компании. Выбирай только публикации с известной датой и подтверждённым событием. Не придумывай отсутствующую информацию. Для каждой новости подготовь краткое описание на русском языке."/>
+            <column name="perplexity_live_enabled" valueBoolean="false"/>
+            <column name="perplexity_max_news" valueNumeric="2"/>
+            <column name="perplexity_search_days" valueNumeric="30"/>
+            <column name="perplexity_max_tokens" valueNumeric="600"/>
+            <column name="perplexity_effort" value="fast"/>
+            <column name="version" valueNumeric="0"/>
+        </insert>
+
+        <rollback>
+            <dropTable schemaName="public" tableName="application_settings"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

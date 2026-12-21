@@ -22,6 +22,7 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { ICompetitor } from '../competitor.model';
 import { CompetitorDeleteDialog } from '../delete/competitor-delete-dialog';
 import { CompetitorService } from '../service/competitor.service';
+import { CompetitorPerplexityDialog } from '../perplexity-details/competitor-perplexity-dialog';
 
 @Component({
   selector: 'jhi-competitor',
@@ -139,6 +140,18 @@ export class Competitor {
   }
 
   trackId = (item: ICompetitor): number => this.competitorService.getCompetitorIdentifier(item);
+
+  openDetails(competitor: ICompetitor): void {
+    const modalRef = this.modalService.open(CompetitorPerplexityDialog, {
+      size: 'lg',
+      scrollable: true,
+      backdrop: 'static',
+    });
+
+    modalRef.componentInstance.competitor = competitor;
+    modalRef.componentInstance.canEdit = this.canEdit();
+    modalRef.componentInstance.load();
+  }
 
   delete(competitor: ICompetitor): void {
     const modalRef = this.modalService.open(CompetitorDeleteDialog, {

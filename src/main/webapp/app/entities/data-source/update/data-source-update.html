@@ -146,6 +146,24 @@
 
         <div class="mb-3">
           <label class="form-label" for="field_competitor" jhiTranslate="cIjhipsterApp.dataSource.competitor">Competitor</label>
+          <div class="input-group mb-2">
+            <input
+              #competitorSearchInput
+              type="search"
+              class="form-control"
+              placeholder="Название конкурента"
+              aria-label="Поиск конкурента по названию"
+              (keydown.enter)="$event.preventDefault(); searchCompetitors(competitorSearchInput.value)"
+            />
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              [disabled]="competitorLoading()"
+              (click)="searchCompetitors(competitorSearchInput.value)"
+            >
+              Найти
+            </button>
+          </div>
           <select
             class="form-select"
             id="field_competitor"
@@ -154,6 +172,31 @@
             formControlName="competitor"
             [compareWith]="compareCompetitor"
           >
+            <div class="d-flex align-items-center gap-2 mt-2">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="competitorLoading() || competitorPage() === 0"
+                (click)="loadRelationshipsOptions(competitorPage() - 1)"
+              >
+                Назад
+              </button>
+
+              <span>Страница {{ competitorPage() + 1 }}</span>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                [disabled]="competitorLoading() || !competitorHasNext()"
+                (click)="loadRelationshipsOptions(competitorPage() + 1)"
+              >
+                Далее
+              </button>
+            </div>
+
+            @if (competitorLoadError()) {
+              <small class="text-danger">Не удалось загрузить список конкурентов.</small>
+            }
             @if (!editForm.get('competitor')!.value) {
               <option [ngValue]="null" selected></option>
             }

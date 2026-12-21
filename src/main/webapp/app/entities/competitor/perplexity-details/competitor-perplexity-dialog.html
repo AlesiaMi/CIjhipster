@@ -1,0 +1,51 @@
+<div class="modal-header">
+  <h4 class="modal-title">Perplexity Details — {{ competitor.competitorName }}</h4>
+  <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+</div>
+
+<div class="modal-body">
+  @if (loading()) {
+    <div class="text-center p-4">
+      <div class="spinner-border text-primary"></div>
+      <p class="mt-2">Получение информации...</p>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (details(); as result) {
+    @if (result.mock) {
+      <div class="alert alert-warning">Тестовый режим. Реальный поиск не выполнялся.</div>
+    }
+
+    <p class="text-muted">Последнее обновление: {{ result.generatedAt }}</p>
+
+    <div class="btn-group mb-3">
+      <button type="button" class="btn btn-outline-primary" [class.active]="mode() === 'markdown'" (click)="mode.set('markdown')">
+        Markdown
+      </button>
+
+      <button type="button" class="btn btn-outline-primary" [class.active]="mode() === 'json'" (click)="mode.set('json')">JSON</button>
+    </div>
+
+    @if (mode() === 'markdown') {
+      <div class="border rounded p-3 text-break" [innerHTML]="markdownHtml()"></div>
+    } @else {
+      <pre class="border rounded p-3 bg-light" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ result | json }}</pre>
+    }
+  } @else if (!loading() && !error()) {
+    <div class="alert alert-info">Информация о конкуренте ещё не была получена.</div>
+  }
+</div>
+
+<div class="modal-footer">
+  @if (canEdit) {
+    <button type="button" class="btn btn-primary" [disabled]="loading()" (click)="load(true)">Refresh analysis</button>
+  }
+
+  <button type="button" class="btn btn-secondary" (click)="close()">Close</button>
+</div>

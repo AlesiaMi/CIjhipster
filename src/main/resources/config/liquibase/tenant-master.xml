@@ -94,5 +94,5 @@
     <!-- Additional business indexes -->
     <include file="config/liquibase/changelog/20260830_add_news_item_collected_at_index.xml"/>
     <include file="config/liquibase/changelog/20261006135000_add_news_item_import_indexes.xml"/>
-
+    <include file="config/liquibase/changelog/20261208090000_add_competitor_perplexity_details.xml"/>
 </databaseChangeLog>

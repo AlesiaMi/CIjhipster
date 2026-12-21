@@ -1,0 +1,255 @@
+<div class="container-fluid py-3">
+  <!-- Заголовок страницы -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Application Settings</h2>
+
+      <p class="text-muted mb-0">Управление параметрами анализа конкурентов</p>
+    </div>
+
+    @if (savedSettings(); as settings) {
+      <span class="badge bg-secondary px-3 py-2"> Версия настроек {{ settings.version }} </span>
+    }
+  </div>
+
+  <!-- Успешное сохранение -->
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- Ошибки -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert">
+      {{ errorMessage() }}
+
+      @if (conflict() || !savedSettings()) {
+        <div class="mt-2">
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadSettings()" [disabled]="loading()">
+            Загрузить актуальные настройки
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Загрузка -->
+  @if (loading()) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+
+      <p class="text-muted mt-3">Загрузка настроек...</p>
+    </div>
+  }
+
+  @if (!loading() && savedSettings()) {
+    <form [formGroup]="settingsForm" (ngSubmit)="save()">
+      <fieldset [disabled]="saving()">
+        <!-- Настройки Perplexity -->
+        <div class="card border rounded-3 mb-4">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
+            <div>
+              <h4 class="mb-1">Perplexity API</h4>
+
+              <small class="text-muted"> Настройки интеллектуального анализа </small>
+            </div>
+
+            @if (settingsForm.controls.perplexityLiveEnabled.value) {
+              <span class="badge bg-warning text-dark px-3 py-2"> LIVE разрешён в настройках </span>
+            } @else {
+              <span class="badge bg-secondary px-3 py-2"> MOCK </span>
+            }
+          </div>
+
+          <div class="card-body p-4">
+            <!-- Переключатель реальных запросов -->
+            <div class="form-check form-switch mb-2">
+              <input
+                id="perplexityLiveEnabled"
+                type="checkbox"
+                class="form-check-input"
+                role="switch"
+                formControlName="perplexityLiveEnabled"
+              />
+
+              <label class="form-check-label fw-semibold" for="perplexityLiveEnabled"> Enable live requests </label>
+            </div>
+
+            <div class="text-muted small mb-3">Разрешить выполнение реальных запросов к Perplexity API.</div>
+
+            @if (settingsForm.controls.perplexityLiveEnabled.value) {
+              <div class="alert alert-warning">
+                <strong>Внимание!</strong>
+
+                Реальный анализ расходует API-кредиты. Для его выполнения также требуется разрешение на сервере и настроенный API-ключ.
+              </div>
+            } @else {
+              <div class="alert alert-info">В тестовом режиме внешний поиск не выполняется и API-кредиты не расходуются.</div>
+            }
+
+            <hr class="my-4" />
+
+            <!-- Промпт -->
+            <div class="mb-4">
+              <label for="perplexityPrompt" class="form-label fw-semibold"> Perplexity Prompt </label>
+
+              <textarea
+                id="perplexityPrompt"
+                class="form-control"
+                rows="8"
+                maxlength="10000"
+                formControlName="perplexityPrompt"
+                placeholder="Введите инструкцию для анализа конкурента"
+                [class.is-invalid]="settingsForm.controls.perplexityPrompt.invalid && settingsForm.controls.perplexityPrompt.touched"
+              ></textarea>
+
+              <div class="d-flex justify-content-between flex-wrap gap-2 mt-2">
+                <small class="text-muted"> Основная инструкция для Perplexity. </small>
+
+                <small class="text-muted">
+                  {{ settingsForm.controls.perplexityPrompt.value.length }}
+                  / 10000
+                </small>
+              </div>
+
+              @if (settingsForm.controls.perplexityPrompt.invalid && settingsForm.controls.perplexityPrompt.touched) {
+                <div class="text-danger small mt-1">Промпт не может быть пустым.</div>
+              }
+
+              <div class="form-text mt-2">
+                Название конкурента, сайт, отрасль, период поиска и требования к формату JSON добавляются автоматически.
+              </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- Параметры анализа -->
+            <h5 class="mb-3">Параметры анализа</h5>
+
+            <div class="row g-4">
+              <!-- Количество новостей -->
+              <div class="col-md-6">
+                <label for="perplexityMaxNews" class="form-label fw-semibold"> Maximum news </label>
+
+                <input
+                  id="perplexityMaxNews"
+                  type="number"
+                  class="form-control"
+                  min="1"
+                  max="10"
+                  step="1"
+                  formControlName="perplexityMaxNews"
+                  [class.is-invalid]="settingsForm.controls.perplexityMaxNews.invalid && settingsForm.controls.perplexityMaxNews.touched"
+                />
+
+                <div class="form-text">Максимальное количество новостей. От 1 до 10.</div>
+
+                @if (settingsForm.controls.perplexityMaxNews.invalid && settingsForm.controls.perplexityMaxNews.touched) {
+                  <div class="text-danger small mt-1">Введите целое число от 1 до 10.</div>
+                }
+              </div>
+
+              <!-- Период поиска -->
+              <div class="col-md-6">
+                <label for="perplexitySearchDays" class="form-label fw-semibold"> Search period (days) </label>
+
+                <input
+                  id="perplexitySearchDays"
+                  type="number"
+                  class="form-control"
+                  min="1"
+                  max="365"
+                  step="1"
+                  formControlName="perplexitySearchDays"
+                  [class.is-invalid]="
+                    settingsForm.controls.perplexitySearchDays.invalid && settingsForm.controls.perplexitySearchDays.touched
+                  "
+                />
+
+                <div class="form-text">Период поиска публикаций в днях. От 1 до 365.</div>
+
+                @if (settingsForm.controls.perplexitySearchDays.invalid && settingsForm.controls.perplexitySearchDays.touched) {
+                  <div class="text-danger small mt-1">Введите целое число от 1 до 365.</div>
+                }
+              </div>
+
+              <!-- Токены -->
+              <div class="col-md-6">
+                <label for="perplexityMaxTokens" class="form-label fw-semibold"> Maximum output tokens </label>
+
+                <input
+                  id="perplexityMaxTokens"
+                  type="number"
+                  class="form-control"
+                  min="100"
+                  max="8000"
+                  step="1"
+                  formControlName="perplexityMaxTokens"
+                  [class.is-invalid]="
+                    settingsForm.controls.perplexityMaxTokens.invalid && settingsForm.controls.perplexityMaxTokens.touched
+                  "
+                />
+
+                <div class="form-text">Ограничение выходных токенов. От 100 до 8000.</div>
+
+                @if (settingsForm.controls.perplexityMaxTokens.invalid && settingsForm.controls.perplexityMaxTokens.touched) {
+                  <div class="text-danger small mt-1">Введите целое число от 100 до 8000.</div>
+                }
+              </div>
+
+              <!-- Режим анализа -->
+              <div class="col-md-6">
+                <label for="perplexityEffort" class="form-label fw-semibold"> Effort </label>
+
+                <select id="perplexityEffort" class="form-select" formControlName="perplexityEffort">
+                  @for (option of effortOptions; track option) {
+                    <option [value]="option">
+                      {{ option }}
+                    </option>
+                  }
+                </select>
+
+                <div class="form-text">Режим выполнения анализа.</div>
+              </div>
+            </div>
+
+            <!-- Предупреждение о стоимости -->
+            @if (settingsForm.controls.perplexityEffort.value !== 'fast') {
+              <div class="alert alert-warning mt-4 mb-0">Выбранный режим может увеличить время обработки и стоимость анализа.</div>
+            }
+          </div>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div>
+            @if (settingsForm.dirty) {
+              <span class="text-warning"> Есть несохранённые изменения </span>
+            }
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="saving() || settingsForm.pristine">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary px-4"
+              [disabled]="saving() || settingsForm.invalid || settingsForm.pristine || conflict()"
+            >
+              @if (saving()) {
+                <span class="spinner-border spinner-border-sm me-2"></span>
+
+                Saving...
+              } @else {
+                Save
+              }
+            </button>
+          </div>
+        </div>
+      </fieldset>
+    </form>
+  }
+</div>

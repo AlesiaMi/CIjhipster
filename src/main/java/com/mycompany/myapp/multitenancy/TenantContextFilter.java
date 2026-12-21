@@ -81,6 +81,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
             boolean globalAdminApi =
                 globalTenantManagement ||
                 globalManagerAssignmentsRead ||
+                path.equals("/api/admin/application-settings") ||
                 path.equals("/api/admin/ci-dashboard/aggregate") ||
                 path.equals("/api/admin/users") ||
                 path.startsWith("/api/admin/users/") ||

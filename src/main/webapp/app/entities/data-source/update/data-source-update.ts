@@ -28,6 +28,14 @@ export class DataSourceUpdate implements OnInit {
 
   competitorsSharedCollection = signal<ICompetitor[]>([]);
 
+  readonly competitorPage = signal(0);
+  readonly competitorHasNext = signal(false);
+  readonly competitorLoading = signal(false);
+  readonly competitorLoadError = signal(false);
+
+  private readonly competitorPageSize = 50;
+  private competitorSearch = '';
+
   protected dataSourceService = inject(DataSourceService);
   protected dataSourceFormService = inject(DataSourceFormService);
   protected competitorService = inject(CompetitorService);
@@ -93,17 +101,43 @@ export class DataSourceUpdate implements OnInit {
     );
   }
 
-  protected loadRelationshipsOptions(): void {
+  protected loadRelationshipsOptions(page = 0, search = this.competitorSearch): void {
+    if (page < 0 || this.competitorLoading()) {
+      return;
+    }
+
+    const term = search.trim();
+    this.competitorLoading.set(true);
+    this.competitorLoadError.set(false);
+
     this.competitorService
       .query({
-        size: 1000,
+        page,
+        size: this.competitorPageSize,
+        sort: ['competitorName,asc', 'id,asc'],
+        ...(term ? { 'competitorName.contains': term } : {}),
       })
-      .pipe(map((res: HttpResponse<ICompetitor[]>) => res.body ?? []))
-      .pipe(
-        map((competitors: ICompetitor[]) =>
-          this.competitorService.addCompetitorToCollectionIfMissing<ICompetitor>(competitors, this.dataSource?.competitor),
-        ),
-      )
-      .subscribe((competitors: ICompetitor[]) => this.competitorsSharedCollection.set(competitors));
+      .pipe(finalize(() => this.competitorLoading.set(false)))
+      .subscribe({
+        next: response => {
+          const rows = response.body ?? [];
+          const total = response.headers.get('X-Total-Count');
+
+          // Сохраняем выбранного конкурента, даже если он на другой странице.
+          const selected = this.editForm.controls.competitor.value;
+          this.competitorsSharedCollection.set(this.competitorService.addCompetitorToCollectionIfMissing(rows, selected));
+
+          this.competitorSearch = term;
+          this.competitorPage.set(page);
+          this.competitorHasNext.set(
+            total === null ? rows.length === this.competitorPageSize : (page + 1) * this.competitorPageSize < Number(total),
+          );
+        },
+        error: () => this.competitorLoadError.set(true),
+      });
+  }
+
+  protected searchCompetitors(value: string): void {
+    this.loadRelationshipsOptions(0, value);
   }
 }

@@ -36,5 +36,29 @@
     <include file="config/liquibase/changelog/20261111130000_update_tenant_membership_constraints.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261115160000_add_tenant_to_manager_assignment.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261122150000_manager_assignment_tenant_unique.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261208090000_add_competitor_perplexity_details.xml"/>
+    <changeSet id="20261208090000-existing-tenants" author="alesia" dbms="postgresql">
+        <sql splitStatements="false">
+            DO $$
+            DECLARE
+                tenant_schema text;
+            BEGIN
+                FOR tenant_schema IN
+                    SELECT t.schema_name
+                    FROM public.tenant t
+                    JOIN information_schema.tables i
+                        ON i.table_schema = t.schema_name
+                    WHERE i.table_name = 'competitor'
+                    AND i.table_type = 'BASE TABLE'
+                LOOP
+                    EXECUTE format(
+                        'ALTER TABLE %I.competitor ADD COLUMN IF NOT EXISTS perplexity_details text',
+                        tenant_schema
+                    );
+                END LOOP;
+            END $$;
+        </sql>
+    </changeSet>
+    <include file="config/liquibase/changelog/20261214090000_create_application_settings.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

@@ -44,6 +44,9 @@ public class Competitor implements Serializable {
     @Column(name = "description", length = 2000)
     private String description;
 
+    @Column(name = "perplexity_details", columnDefinition = "text")
+    private String perplexityDetails;
+
     @Importable
     @NotNull
     @Column(name = "is_active", nullable = false)
@@ -121,6 +124,14 @@ public class Competitor implements Serializable {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getPerplexityDetails() {
+        return this.perplexityDetails;
+    }
+
+    public void setPerplexityDetails(String perplexityDetails) {
+        this.perplexityDetails = perplexityDetails;
     }
 
     public Boolean getIsActive() {

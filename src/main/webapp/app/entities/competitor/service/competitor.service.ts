@@ -8,6 +8,7 @@ import { ManagerClientContextService } from 'app/core/manager/manager-client-con
 import { createRequestOption } from 'app/core/request';
 
 import { ICompetitor, NewCompetitor } from '../competitor.model';
+import { IPerplexityResponse } from '../perplexity-response.model';
 
 export type PartialUpdateCompetitor = Partial<ICompetitor> & Pick<ICompetitor, 'id'>;
 
@@ -60,6 +61,14 @@ export class CompetitorService extends CompetitorsService {
 
   find(id: number): Observable<ICompetitor> {
     return this.http.get<ICompetitor>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
+  }
+
+  getPerplexityDetails(id: number): Observable<IPerplexityResponse | null> {
+    return this.http.get<IPerplexityResponse | null>(`${this.resourceUrl}/${encodeURIComponent(id)}/perplexity-details`);
+  }
+
+  refreshPerplexityDetails(id: number): Observable<IPerplexityResponse> {
+    return this.http.post<IPerplexityResponse>(`${this.resourceUrl}/${encodeURIComponent(id)}/perplexity-details`, null);
   }
 
   query(req?: any): Observable<HttpResponse<ICompetitor[]>> {

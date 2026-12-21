@@ -8,6 +8,7 @@ import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.dto.CompetitorDTO;
+import com.mycompany.myapp.service.dto.PerplexityRequest;
 import com.mycompany.myapp.service.importer.BatchImportService;
 import com.mycompany.myapp.service.mapper.CompetitorMapper;
 import java.util.ArrayList;
@@ -179,6 +180,45 @@ public class CompetitorService {
         }
 
         return competitor.map(competitorMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public PerplexityRequest preparePerplexityRequest(Long id) {
+        Competitor competitor = findWritableEntity(id);
+
+        return new PerplexityRequest(competitor.getCompetitorName(), competitor.getWebsiteUrl(), competitor.getIndustry());
+    }
+
+    public void savePerplexityDetails(Long id, PerplexityRequest request, String details) {
+        Competitor competitor = findWritableEntity(id);
+
+        PerplexityRequest currentRequest = new PerplexityRequest(
+            competitor.getCompetitorName(),
+            competitor.getWebsiteUrl(),
+            competitor.getIndustry()
+        );
+
+        if (!currentRequest.equals(request)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Competitor data changed during analysis");
+        }
+
+        competitor.setPerplexityDetails(details);
+        competitorRepository.save(competitor);
+
+        tenantCacheVersionService.invalidateAfterCommit(competitor.getOwner().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> findPerplexityDetails(Long id) {
+        Competitor competitor = competitorRepository
+            .findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Competitor not found"));
+
+        if (!managerAccessService.canView(competitor.getOwner().getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Competitor not found");
+        }
+
+        return Optional.ofNullable(competitor.getPerplexityDetails());
     }
 
     public void delete(Long id) {
