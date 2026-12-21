@@ -11,6 +11,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "competitor")
+@org.hibernate.annotations.DynamicUpdate
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class Competitor implements Serializable {
 

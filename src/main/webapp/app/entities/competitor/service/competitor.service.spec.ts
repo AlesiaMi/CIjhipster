@@ -193,6 +193,27 @@ describe('Competitor Service', () => {
     });
   });
 
+  it('uses the draft endpoints and never posts an analysis to the saved report URL', () => {
+    const path = 'api/competitors/7/perplexity-details';
+    service.getPerplexityDetails(7).subscribe(response => expect(response.status).toBe(204));
+    httpMock.expectOne(req => req.method === 'GET' && req.url.endsWith(path)).flush(null, { status: 204, statusText: 'No Content' });
+    service.createDraft(7, 'SAVED').subscribe();
+    const create = httpMock.expectOne(req => req.method === 'POST' && req.url.endsWith(path + '/drafts'));
+    expect(create.request.params.get('mode')).toBe('SAVED');
+    create.flush({});
+    service.sendQuestion(7, 'draft', 'question', false).subscribe();
+    const send = httpMock.expectOne(req => req.method === 'POST' && req.url.endsWith(path + '/drafts/draft/messages'));
+    expect(send.request.body).toEqual({ message: 'question' });
+    expect(send.request.params.get('allowLive')).toBe('false');
+    send.flush({});
+    service.saveDraft(7, 'draft').subscribe();
+    const save = httpMock.expectOne(req => req.method === 'PUT' && req.url.endsWith(path + '/drafts/draft/save'));
+    expect(save.request.body).toBeNull();
+    save.flush({});
+    service.cancelDraft(7, 'draft').subscribe();
+    httpMock.expectOne(req => req.method === 'DELETE' && req.url.endsWith(path + '/drafts/draft')).flush(null);
+  });
+
   afterEach(() => {
     httpMock.verify();
   });

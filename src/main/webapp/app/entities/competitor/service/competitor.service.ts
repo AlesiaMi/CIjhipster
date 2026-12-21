@@ -8,7 +8,7 @@ import { ManagerClientContextService } from 'app/core/manager/manager-client-con
 import { createRequestOption } from 'app/core/request';
 
 import { ICompetitor, NewCompetitor } from '../competitor.model';
-import { IPerplexityResponse } from '../perplexity-response.model';
+import { DraftMode, IPerplexityDraft, IPerplexityResponse } from '../perplexity-response.model';
 
 export type PartialUpdateCompetitor = Partial<ICompetitor> & Pick<ICompetitor, 'id'>;
 
@@ -63,12 +63,24 @@ export class CompetitorService extends CompetitorsService {
     return this.http.get<ICompetitor>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
   }
 
-  getPerplexityDetails(id: number): Observable<IPerplexityResponse | null> {
-    return this.http.get<IPerplexityResponse | null>(`${this.resourceUrl}/${encodeURIComponent(id)}/perplexity-details`);
+  getPerplexityDetails(id: number): Observable<HttpResponse<IPerplexityResponse>> {
+    return this.http.get<IPerplexityResponse>(this.detailsUrl(id), { observe: 'response' });
   }
 
-  refreshPerplexityDetails(id: number): Observable<IPerplexityResponse> {
-    return this.http.post<IPerplexityResponse>(`${this.resourceUrl}/${encodeURIComponent(id)}/perplexity-details`, null);
+  createDraft(id: number, mode: DraftMode): Observable<IPerplexityDraft> {
+    return this.http.post<IPerplexityDraft>(`${this.detailsUrl(id)}/drafts`, null, { params: { mode } });
+  }
+
+  sendQuestion(id: number, draftId: string, message: string, allowLive: boolean): Observable<IPerplexityDraft> {
+    return this.http.post<IPerplexityDraft>(`${this.draftUrl(id, draftId)}/messages`, { message }, { params: { allowLive } });
+  }
+
+  saveDraft(id: number, draftId: string): Observable<IPerplexityResponse> {
+    return this.http.put<IPerplexityResponse>(`${this.draftUrl(id, draftId)}/save`, null);
+  }
+
+  cancelDraft(id: number, draftId: string): Observable<unknown> {
+    return this.http.delete(this.draftUrl(id, draftId));
   }
 
   query(req?: any): Observable<HttpResponse<ICompetitor[]>> {
@@ -116,5 +128,13 @@ export class CompetitorService extends CompetitorsService {
     }
 
     return competitorCollection;
+  }
+
+  private detailsUrl(id: number): string {
+    return `${this.resourceUrl}/${encodeURIComponent(id)}/perplexity-details`;
+  }
+
+  private draftUrl(id: number, draftId: string): string {
+    return `${this.detailsUrl(id)}/drafts/${encodeURIComponent(draftId)}`;
   }
 }

@@ -8,6 +8,7 @@ import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.dto.CompetitorDTO;
+import com.mycompany.myapp.service.dto.PerplexityDraft;
 import com.mycompany.myapp.service.dto.PerplexityRequest;
 import com.mycompany.myapp.service.importer.BatchImportService;
 import com.mycompany.myapp.service.mapper.CompetitorMapper;
@@ -182,29 +183,33 @@ public class CompetitorService {
         return competitor.map(competitorMapper::toDto);
     }
 
-    @Transactional(readOnly = true)
-    public PerplexityRequest preparePerplexityRequest(Long id) {
-        Competitor competitor = findWritableEntity(id);
+    public record PerplexitySnapshot(Long ownerId, PerplexityRequest request, String originalReport) {}
 
-        return new PerplexityRequest(competitor.getCompetitorName(), competitor.getWebsiteUrl(), competitor.getIndustry());
+    private PerplexitySnapshot snapshot(Competitor competitor) {
+        return new PerplexitySnapshot(
+            competitor.getOwner().getId(),
+            new PerplexityRequest(competitor.getCompetitorName(), competitor.getWebsiteUrl(), competitor.getIndustry()),
+            competitor.getPerplexityDetails()
+        );
     }
 
-    public void savePerplexityDetails(Long id, PerplexityRequest request, String details) {
-        Competitor competitor = findWritableEntity(id);
+    @Transactional(readOnly = true)
+    public PerplexitySnapshot preparePerplexityDraft(Long id) {
+        return snapshot(findWritableEntity(id));
+    }
 
-        PerplexityRequest currentRequest = new PerplexityRequest(
-            competitor.getCompetitorName(),
-            competitor.getWebsiteUrl(),
-            competitor.getIndustry()
-        );
-
-        if (!currentRequest.equals(request)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Competitor data changed during analysis");
+    public void savePerplexityDetails(PerplexityDraft draft, String details) {
+        // Lock only for the final write, never during a request to Perplexity.
+        Competitor competitor = competitorRepository
+            .findForReportSave(draft.competitorId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Competitor not found"));
+        checkWriteAccess(competitor);
+        var original = new PerplexitySnapshot(draft.ownerId(), draft.competitor(), draft.originalReport());
+        if (!snapshot(competitor).equals(original)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Карточка или анализ изменились. Откройте карточку заново.");
         }
-
         competitor.setPerplexityDetails(details);
         competitorRepository.save(competitor);
-
         tenantCacheVersionService.invalidateAfterCommit(competitor.getOwner().getId());
     }
 
@@ -252,6 +257,11 @@ public class CompetitorService {
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Competitor not found"));
 
+        checkWriteAccess(competitor);
+        return competitor;
+    }
+
+    private void checkWriteAccess(Competitor competitor) {
         Long ownerId = competitor.getOwner().getId();
 
         if (!managerAccessService.canView(ownerId)) {
@@ -261,8 +271,6 @@ public class CompetitorService {
         if (!managerAccessService.hasPermission(ownerId, ManagerPermissionType.COMPETITORS_EDIT)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "COMPETITORS_EDIT permission is required");
         }
-
-        return competitor;
     }
 
     private Long resolveCreateOwnerId(Long requestedOwnerId) {

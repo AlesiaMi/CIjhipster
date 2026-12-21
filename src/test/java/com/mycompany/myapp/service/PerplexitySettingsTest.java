@@ -35,16 +35,14 @@ class PerplexitySettingsTest {
 
         var api = mock(PerplexityApiClient.class);
 
-        when(config.getSettings()).thenReturn(settings(true, 2, 30, 0), settings(false, 2, 30, 1));
-
-        // Docker запрещает реальные запросы
-        assertTrue(new PerplexityService(api, config, false).analyze(request).mock());
-
-        // Настройки БД запрещают реальные запросы
-        assertTrue(new PerplexityService(api, config, true).analyze(request).mock());
-
-        // Проверяем, что API не вызывался
-        verifyNoInteractions(api);
+        when(config.getSettings()).thenReturn(settings(false, 2, 30, 1));
+        when(api.configured()).thenReturn(true);
+        var disabled = new PerplexityService(api, config, false);
+        var enabled = new PerplexityService(api, config, true);
+        assertTrue(enabled.newAnalysis(request, false).mock());
+        assertThrows(ResponseStatusException.class, () -> disabled.newAnalysis(request, true));
+        assertThrows(ResponseStatusException.class, () -> enabled.newAnalysis(request, true));
+        verify(api, never()).analyze(any(), any(), any(), any());
     }
 
     // Тест 2. Проверяем применение настроек без перезапуска
@@ -59,14 +57,15 @@ class PerplexitySettingsTest {
         var second = settings(true, 3, 7, 1);
 
         when(config.getSettings()).thenReturn(first, second);
+        when(api.configured()).thenReturn(true);
 
         // Создаём один экземпляр сервиса
         var service = new PerplexityService(api, config, true);
 
         // Последовательно выполняем два анализа
-        service.analyze(request);
+        service.newAnalysis(request, true);
 
-        service.analyze(request);
+        service.newAnalysis(request, true);
 
         // Настройки должны быть получены дважды
         verify(config, times(2)).getSettings();

@@ -3,13 +3,14 @@ package com.mycompany.myapp.service;
 import com.mycompany.myapp.multitenancy.TenantContext;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.dto.PerplexityDraft;
-import com.mycompany.myapp.service.dto.PerplexityRequest;
 import com.mycompany.myapp.service.dto.PerplexityResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,40 +34,48 @@ public class PerplexityDraftService {
         this.objectMapper = objectMapper;
     }
 
-    // Создание нового черновика
-    public PerplexityDraft createDraft(
-        Long competitorId,
-        PerplexityRequest competitor,
-        PerplexityResponse report,
-        String originalReport,
-        String previousResponseId
-    ) {
+    private static final DefaultRedisScript<Long> UNLOCK = new DefaultRedisScript<>(
+        "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+        Long.class
+    );
+
+    // Serialize chat, save and cancel for one draft across backend instances.
+    public <T> T withDraft(Long competitorId, UUID draftId, Function<PerplexityDraft, T> operation) {
+        String lock = buildKey(requireTenantId(), requireCurrentUserId(), competitorId, draftId) + ":lock";
+        String token = UUID.randomUUID().toString();
+        if (!Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(lock, token, Duration.ofMinutes(2)))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Черновик уже обрабатывается");
+        }
+        try {
+            return operation.apply(getDraft(competitorId, draftId));
+        } finally {
+            redisTemplate.execute(UNLOCK, List.of(lock), token);
+        }
+    }
+
+    public void checkContext() {
+        requireTenantId();
+        requireCurrentUserId();
+    }
+
+    public PerplexityDraft createDraft(Long competitorId, CompetitorService.PerplexitySnapshot snapshot, PerplexityResponse report) {
         UUID draftId = UUID.randomUUID();
-
         String tenantId = requireTenantId();
-
         Long userId = requireCurrentUserId();
-
-        String now = Instant.now().toString();
-
-        PerplexityDraft draft = new PerplexityDraft(
+        var draft = new PerplexityDraft(
             draftId,
             competitorId,
             tenantId,
             userId,
-            competitor,
+            snapshot.ownerId(),
+            snapshot.request(),
+            report,
             report,
             List.of(),
-            previousResponseId,
-            originalReport,
-            now,
-            now
+            snapshot.originalReport(),
+            Instant.now().toString()
         );
-
-        String key = buildKey(tenantId, userId, competitorId, draftId);
-
-        redisTemplate.opsForValue().set(key, serialize(draft), DRAFT_TTL);
-
+        redisTemplate.opsForValue().set(buildKey(tenantId, userId, competitorId, draftId), serialize(draft), DRAFT_TTL);
         return draft;
     }
 

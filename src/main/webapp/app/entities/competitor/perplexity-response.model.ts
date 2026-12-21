@@ -19,3 +19,13 @@ export interface IPerplexitySource {
   title: string;
   url: string;
 }
+
+export type DraftMode = 'SAVED' | 'MOCK' | 'LIVE';
+
+export interface IPerplexityDraft {
+  draftId: string;
+  competitorId: number;
+  report: IPerplexityResponse;
+  messages: { role: 'user' | 'assistant'; content: string; createdAt: string }[];
+  updatedAt: string;
+}

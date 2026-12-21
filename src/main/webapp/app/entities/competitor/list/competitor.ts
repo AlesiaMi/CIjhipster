@@ -144,6 +144,7 @@ export class Competitor {
   openDetails(competitor: ICompetitor): void {
     const modalRef = this.modalService.open(CompetitorPerplexityDialog, {
       size: 'lg',
+      keyboard: false,
       scrollable: true,
       backdrop: 'static',
     });
